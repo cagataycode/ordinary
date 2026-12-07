@@ -2,7 +2,8 @@ class_name Player
 extends CharacterBody3D
 ## The hero. Point and click, as in docs/plan.md#movement: walks (or hurries)
 ## to a point on the navmesh, to a person or to a seat, stops, sits, and plays
-## the act a situation asks for.
+## the act a situation asks for. Turns their head toward the nearest person
+## they can talk to, the only talk hint (docs/design.md#dialogue).
 
 signal destination_reached
 
@@ -10,6 +11,9 @@ signal destination_reached
 ## Hurrying (a double-click) is this much faster. No sprint, no stamina.
 @export var hurry_multiplier := 1.4
 @export var turn_sharpness := 14.0
+## The hero looks at someone they can talk to within this many meters: a
+## little beyond where a situation's opening starts (SituationSpot.start_radius).
+@export var look_radius := 4.5
 
 @onready var agent: NavigationAgent3D = $NavigationAgent3D
 @onready var model: Node3D = $Model
@@ -85,6 +89,30 @@ func face(point: Vector3) -> void:
 	to.y = 0.0
 	if to.length() > 0.01:
 		model.rotation.y = atan2(to.x, to.z)
+
+
+## The nearest person the hero can talk to within `radius` meters, or null.
+## Everyone who can be talked to counts alike, whether or not anything is
+## happening with them.
+func nearest_person(radius: float) -> Node3D:
+	var best: Node3D = null
+	var best_d := radius
+	for person: Node3D in get_tree().get_nodes_in_group(&"residents"):
+		if not person.is_visible_in_tree():
+			continue
+		var d := global_position.distance_to(person.global_position)
+		if d < best_d:
+			best_d = d
+			best = person
+	return best
+
+
+func _process(_delta: float) -> void:
+	var person := nearest_person(look_radius)
+	if person:
+		character.look_toward(person.global_position + Vector3.UP * 1.6)
+	else:
+		character.look_toward(null)
 
 
 func _clear() -> void:

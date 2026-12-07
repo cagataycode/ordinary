@@ -5,6 +5,9 @@
 //    map, which spreads from the places of the people the hero has reached
 //    (docs/design.md#color-spreads-from-peoples-places). Its edge is dithered.
 //    Named residents carry their own color instead, darker with strain.
+//  - Highlight: while the highlight key is held, a one-pixel ring outlines
+//    everyone the hero can talk to within range, all alike
+//    (docs/design.md#dialogue).
 // Applied by a 2x2 QuadMesh in front of the camera (see camera_rig.tscn).
 shader_type spatial;
 render_mode unshaded, fog_disabled, cull_disabled, depth_draw_never, shadows_disabled;
@@ -17,6 +20,9 @@ global uniform sampler2D color_map : filter_linear, repeat_disable;
 global uniform vec4 color_map_rect;
 // Color everywhere, 0..1: the debug overlay's slider and the capture tool.
 global uniform float color_floor;
+// The highlight key, set by main.gd: the hero's position, then the range in
+// meters, 0 while the key isn't held.
+global uniform vec4 highlight;
 
 // Saturation at the starting grey, at full color, and for a resident at full strain.
 uniform float saturation_start : hint_range(0.0, 1.0) = 0.4;
@@ -40,6 +46,8 @@ uniform float depth_threshold = 0.3;
 uniform float normal_threshold = 0.35;
 uniform float outline_darken : hint_range(0.0, 1.0) = 0.5;
 uniform float highlight_strength : hint_range(0.0, 1.0) = 0.3;
+// The highlight key's ring: the palette's window-warm.
+uniform vec3 highlight_color : source_color = vec3(1.0, 0.851, 0.627);
 
 void vertex() {
 	// Cover the whole screen at the near plane (reverse-Z, Godot 4.3+).
@@ -86,6 +94,17 @@ float roughness_at(vec2 uv) {
 	return texture(normal_texture, uv).a;
 }
 
+vec3 world_at(vec2 uv, mat4 inv_proj, mat4 inv_view) {
+	float d = texture(depth_texture, uv).r;
+	vec4 view = inv_proj * vec4(uv * 2.0 - 1.0, d, 1.0);
+	return (inv_view * vec4(view.xyz / view.w, 1.0)).xyz;
+}
+
+// A named resident (toon.gdshader's person_code) is drawn at this pixel.
+bool is_person(vec2 uv) {
+	return texture(depth_texture, uv).r > 0.0 && roughness_at(uv) < 0.45;
+}
+
 void fragment() {
 	vec2 px = 1.0 / VIEWPORT_SIZE;
 	vec2 uv = SCREEN_UV;
@@ -108,6 +127,25 @@ void fragment() {
 			float diff = 1.0 - dot(normal, n_normal);
 			float one_side = step(0.0, dot(normal - n_normal, vec3(1.0, 1.0, 1.0)));
 			normal_edge = max(normal_edge, step(normal_threshold, diff) * one_side);
+		}
+	}
+
+	// The highlight ring sits just outside a person in range: this pixel isn't
+	// them, or is well behind them, and a neighbour is them.
+	bool ring = false;
+	if (highlight.w > 0.0) {
+		bool here_person = is_person(uv);
+		for (int i = 0; i < 4 && !ring; i++) {
+			vec2 n_uv = uv + offsets[i];
+			if (!is_person(n_uv)) {
+				continue;
+			}
+			float n_depth = linear_depth(n_uv, INV_PROJECTION_MATRIX);
+			if (here_person && depth - n_depth < depth_threshold) {
+				continue;
+			}
+			vec3 n_world = world_at(n_uv, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX);
+			ring = distance(n_world.xz, highlight.xz) < highlight.w;
 		}
 	}
 
@@ -141,5 +179,8 @@ void fragment() {
 		// The edge as dithered blotches: each little cell of the world is in or out.
 		float in_patch = step(0.01 + 0.98 * hash(floor(world * dither_scale)), amount);
 		ALBEDO = grade(color, max(in_patch, color_floor));
+	}
+	if (ring) {
+		ALBEDO = highlight_color;
 	}
 }

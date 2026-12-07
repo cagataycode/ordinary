@@ -5,7 +5,10 @@ extends Node3D
 ## - click a person to walk up to them, a seat to sit on it, the hero's front
 ##   door to go home (and sleep, from 18:00);
 ## - press and hold on the hero to wait (the clock runs fast) until let go;
-## - Space stops.
+## - Space stops;
+## - hold Tab, the right mouse button or the left shoulder button to outline
+##   everyone the hero can talk to within HIGHLIGHT_RANGE (the highlight key,
+##   docs/design.md#dialogue). The outline pass draws it.
 
 const WORLD_LAYER := 1
 ## How close, in render pixels, a click must land to the hero, a seat or the door.
@@ -18,6 +21,8 @@ const PERSON_HALF_WIDTH := 0.35
 const PERSON_MIN_PIXELS := 8.0
 ## Held this long on the hero, a press becomes waiting.
 const WAIT_HOLD := 0.35
+## Meters from the hero the highlight key reaches.
+const HIGHLIGHT_RANGE := 15.0
 
 @onready var level: NavigationRegion3D = $Level
 @onready var player: Player = $Player
@@ -39,6 +44,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var p := player.global_position
+	var reach := HIGHLIGHT_RANGE if Input.is_action_pressed(&"highlight") else 0.0
+	RenderingServer.global_shader_parameter_set(&"highlight", Vector4(p.x, p.y, p.z, reach))
 	if _press_on_hero >= 0.0:
 		_press_on_hero += delta
 		if _press_on_hero >= WAIT_HOLD and not Clock.waiting:

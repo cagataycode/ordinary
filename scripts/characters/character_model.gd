@@ -48,6 +48,7 @@ static var _libraries := {}
 
 var _player: AnimationPlayer
 var _posture: Posture
+var _head_turn: HeadTurn
 var _step_time := 0.0
 ## Hip height above the feet, in metres, scale included.
 var _hip_height := 1.0
@@ -74,6 +75,9 @@ func _ready() -> void:
 	_posture.stoop = stoop
 	_posture.arms_out = arms_out
 	skeleton.add_child(_posture)
+	_head_turn = HeadTurn.new()
+	_head_turn.name = "HeadTurn"
+	skeleton.add_child(_head_turn)
 	if anim_fps > 0.0:
 		_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	idle()
@@ -87,6 +91,17 @@ func show_story(state: int, strain: int) -> void:
 	for mesh: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
 		mesh.set_instance_shader_parameter(&"person_code", state * 3 + strain)
 	posture = clampf(1.0 - state * 2.0 / 3.0 + strain * 0.5, -1.0, 1.0)
+
+
+## Turns the head toward a point in the world; null looks straight ahead.
+func look_toward(point: Variant) -> void:
+	if _head_turn:
+		_head_turn.target = point
+
+
+## Degrees the head is turned now, + to the character's left.
+func head_degrees() -> float:
+	return _head_turn.degrees if _head_turn else 0.0
 
 
 ## Stands still with the given clip (Idle, Idle_Talking, Sitting_Idle...).
