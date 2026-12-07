@@ -1,0 +1,24 @@
+# Godot 4
+.godot/
+/android/
+*.translation
+export_presets.cfg
+export/
+
+# Blender autosave backups
+*.blend1
+*.blend2
+
+# Downloaded archives (the unpacked contents are kept)
+*.zip
+
+# Kenney pack: we only use the GLB models
+art/library/kenney-mini-characters/pack/Models/FBX format/
+art/library/kenney-mini-characters/pack/Models/OBJ format/
+
+# Editors and OS
+.vscode/
+.idea/
+*.tmp
+.DS_Store
+Thumbs.db

@@ -1,0 +1,149 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/art/street.gd" id="1_street"]
+[ext_resource type="Script" path="res://scripts/art/building.gd" id="2_building"]
+[ext_resource type="Script" path="res://scripts/art/prop.gd" id="3_prop"]
+[ext_resource type="Script" path="res://scripts/area/area.gd" id="4_area"]
+[ext_resource type="Script" path="res://scripts/art/junction.gd" id="5_junction"]
+[ext_resource type="Script" path="res://scripts/area/place.gd" id="6_place"]
+
+[sub_resource type="NavigationMesh" id="NavigationMesh_street"]
+agent_height = 1.5
+agent_radius = 0.5
+cell_height = 0.1
+agent_max_climb = 0.2
+geometry_parsed_geometry_type = 1
+
+[sub_resource type="Curve3D" id="Curve3D_bend"]
+_data = {
+"points": PackedVector3Array(-2.7, 0, 0, 2.7, 0, 0, 0, 0, 0, -2.7, 0, 0, 2.7, 0, 0, 8, 0, 0, -1.5717, 0, 0.3055, 1.5717, 0, -0.3055, 12.7702, 0, -0.4593, -1.4845, 0, 0.5998, 1.4845, 0, -0.5998, 17.3652, 0, -1.8204, -1.3428, 0, 0.872, 1.3428, 0, -0.872, 21.616, 0, -4.0332, -1.1517, 0, 1.1122, 1.1517, 0, -1.1122, 25.3665, 0, -7.0165, -0.9184, 0, 1.3116, 0.9184, 0, -1.3116, 28.4788, 0, -10.6606),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 7
+
+[node name="StreetBlock" type="NavigationRegion3D"]
+navigation_mesh = SubResource("NavigationMesh_street")
+
+[node name="Area" type="Node3D" parent="."]
+script = ExtResource("4_area")
+
+[node name="Street" type="Path3D" parent="Area"]
+position = Vector3(-26, 0, 0)
+script = ExtResource("1_street")
+length = 52.0
+far_pavement = 4.0
+lamp_start = 12.5
+bus_stop_at = 34.0
+
+[node name="Junction" type="Node3D" parent="Area"]
+position = Vector3(33.35, 0, 7.35)
+script = ExtResource("5_junction")
+north = false
+yards = 11
+
+[node name="EastStreet" type="Path3D" parent="Area"]
+position = Vector3(40.7, 0, 0)
+script = ExtResource("1_street")
+length = 16.0
+far_pavement = 4.0
+lamp_start = 6.0
+bus_stop_at = -1.0
+variation_seed = 4
+
+[node name="BendStreet" type="Path3D" parent="Area"]
+position = Vector3(40.7, 0, 14.7)
+rotation = Vector3(0, -1.5708, 0)
+curve = SubResource("Curve3D_bend")
+script = ExtResource("1_street")
+far_pavement = 4.0
+back_depth = 6.0
+lamp_start = 5.0
+variation_seed = 5
+
+[node name="Terrace" type="Node3D" parent="Area"]
+position = Vector3(-18, 0, 0)
+script = ExtResource("2_building")
+width = 10.0
+lintel = "render-cream"
+band_courses = true
+windows_per_floor = 4
+houses = 2
+chimneys = 2
+
+[node name="Market" type="Node3D" parent="Area"]
+position = Vector3(-8, 0, 0)
+script = ExtResource("2_building")
+upper_wall = "render_cream"
+ground_floor = 1
+shop_sign = "Mini Market"
+door_offset = 4.6
+awning = true
+roof = 1
+chimneys = 0
+variation_seed = 1
+
+[node name="Laundrette" type="Node3D" parent="Area"]
+position = Vector3(0, 0, 0)
+script = ExtResource("2_building")
+width = 7.0
+floors = 4
+upper_wall = "render_grey"
+back_wall = "concrete"
+windows_per_floor = 2
+ground_floor = 1
+shop_sign = "Laundrette"
+sign_board = "metal-dark"
+sign_letters = "neon-rose"
+sign_lit = true
+shop_interior = "laundry"
+door_offset = 0.5
+roof = 1
+chimneys = 0
+variation_seed = 2
+
+[node name="ClosedShop" type="Node3D" parent="Area"]
+position = Vector3(7, 0, 0)
+script = ExtResource("2_building")
+width = 11.0
+wall = "brick_dark"
+back_wall = "brick_dark"
+lintel = "stone"
+windows_per_floor = 4
+ground_floor = 2
+shop_width = 7.0
+roof_rise = 2.4
+variation_seed = 3
+
+[node name="Bench" type="Node3D" parent="Area"]
+position = Vector3(-6.4, 0, 1.05)
+script = ExtResource("3_prop")
+
+[node name="ABoard" type="Node3D" parent="Area"]
+position = Vector3(-1.9, 0, 0.8)
+script = ExtResource("3_prop")
+kind = 6
+
+[node name="Bollard1" type="Node3D" parent="Area"]
+position = Vector3(3.4, 0, 3.75)
+script = ExtResource("3_prop")
+kind = 3
+
+[node name="Bollard2" type="Node3D" parent="Area"]
+position = Vector3(4.6, 0, 3.75)
+script = ExtResource("3_prop")
+kind = 3
+
+[node name="Bollard3" type="Node3D" parent="Area"]
+position = Vector3(5.8, 0, 3.75)
+script = ExtResource("3_prop")
+kind = 3
+
+[node name="Laundrette" type="Marker3D" parent="."]
+position = Vector3(1.5, 0, 1.5)
+script = ExtResource("6_place")
+id = &"laundrette"
+
+[node name="Lyles" type="Marker3D" parent="."]
+position = Vector3(10.5, 0, 1.5)
+script = ExtResource("6_place")
+id = &"lyles"

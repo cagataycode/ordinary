@@ -1,0 +1,149 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://materials/grass.tres" id="1_grass"]
+[ext_resource type="Material" path="res://materials/stone.tres" id="2_stone"]
+[ext_resource type="Material" path="res://materials/wood.tres" id="3_wood"]
+[ext_resource type="Material" path="res://materials/ember.tres" id="4_ember"]
+[ext_resource type="PackedScene" path="res://scenes/props/pine_tree.tscn" id="5_pine"]
+
+[sub_resource type="NavigationMesh" id="NavigationMesh_level"]
+agent_height = 1.5
+agent_radius = 0.5
+cell_height = 0.1
+agent_max_climb = 0.1
+geometry_parsed_geometry_type = 1
+
+[node name="Level" type="NavigationRegion3D"]
+navigation_mesh = SubResource("NavigationMesh_level")
+
+[node name="Ground" type="CSGBox3D" parent="."]
+position = Vector3(0, -0.5, 0)
+use_collision = true
+size = Vector3(32, 1, 32)
+material = ExtResource("1_grass")
+
+[node name="Tower" type="CSGCylinder3D" parent="."]
+position = Vector3(7, 2.5, -5)
+use_collision = true
+radius = 2.0
+height = 5.0
+sides = 10
+smooth_faces = false
+material = ExtResource("2_stone")
+
+[node name="TowerRoof" type="CSGCylinder3D" parent="."]
+position = Vector3(7, 5.75, -5)
+radius = 2.5
+height = 1.5
+sides = 10
+cone = true
+smooth_faces = false
+material = ExtResource("3_wood")
+
+[node name="WallLong" type="CSGBox3D" parent="."]
+position = Vector3(-5, 1, -7)
+use_collision = true
+size = Vector3(8, 2, 0.8)
+material = ExtResource("2_stone")
+
+[node name="WallShort" type="CSGBox3D" parent="."]
+position = Vector3(-9, 0.7, -4)
+use_collision = true
+size = Vector3(0.8, 1.4, 5)
+material = ExtResource("2_stone")
+
+[node name="Platform" type="CSGBox3D" parent="."]
+position = Vector3(-6, 0.75, 6)
+use_collision = true
+size = Vector3(6, 1.5, 6)
+material = ExtResource("2_stone")
+
+[node name="Ramp" type="CSGBox3D" parent="."]
+position = Vector3(-1.05, 0.61, 6)
+rotation = Vector3(0, 0, -0.3588)
+use_collision = true
+size = Vector3(4.3, 0.3, 3)
+material = ExtResource("3_wood")
+
+[node name="Crate1" type="CSGBox3D" parent="."]
+position = Vector3(2.5, 0.45, 2)
+use_collision = true
+size = Vector3(0.9, 0.9, 0.9)
+material = ExtResource("3_wood")
+
+[node name="Crate2" type="CSGBox3D" parent="."]
+position = Vector3(3.5, 0.45, 2.4)
+rotation = Vector3(0, 0.35, 0)
+use_collision = true
+size = Vector3(0.9, 0.9, 0.9)
+material = ExtResource("3_wood")
+
+[node name="Crate3" type="CSGBox3D" parent="."]
+position = Vector3(2.9, 1.35, 2.15)
+rotation = Vector3(0, -0.2, 0)
+use_collision = true
+size = Vector3(0.9, 0.9, 0.9)
+material = ExtResource("3_wood")
+
+[node name="Rock1" type="CSGSphere3D" parent="."]
+position = Vector3(-3, 0.2, -2)
+scale = Vector3(1.4, 0.7, 1.1)
+use_collision = true
+radius = 0.7
+radial_segments = 6
+rings = 4
+smooth_faces = false
+material = ExtResource("2_stone")
+
+[node name="Rock2" type="CSGSphere3D" parent="."]
+position = Vector3(10, 0.2, 5)
+scale = Vector3(1.1, 0.8, 1.5)
+use_collision = true
+radius = 0.8
+radial_segments = 6
+rings = 4
+smooth_faces = false
+material = ExtResource("2_stone")
+
+[node name="Campfire" type="Node3D" parent="."]
+position = Vector3(2, 0, 8)
+
+[node name="LogA" type="CSGBox3D" parent="Campfire"]
+position = Vector3(0, 0.08, 0)
+rotation = Vector3(0, 0.6, 0)
+use_collision = true
+size = Vector3(1, 0.16, 0.2)
+material = ExtResource("3_wood")
+
+[node name="LogB" type="CSGBox3D" parent="Campfire"]
+position = Vector3(0, 0.24, 0)
+rotation = Vector3(0, -0.7, 0)
+size = Vector3(1, 0.16, 0.2)
+material = ExtResource("4_ember")
+
+[node name="FireLight" type="OmniLight3D" parent="Campfire"]
+position = Vector3(0, 0.8, 0)
+light_color = Color(1, 0.6, 0.3, 1)
+light_energy = 2.5
+omni_range = 7.0
+
+[node name="PineTree1" parent="." instance=ExtResource("5_pine")]
+position = Vector3(-12, 0, -11)
+
+[node name="PineTree2" parent="." instance=ExtResource("5_pine")]
+position = Vector3(-13, 0, 1)
+
+[node name="PineTree3" parent="." instance=ExtResource("5_pine")]
+position = Vector3(11, 0, 10)
+
+[node name="PineTree4" parent="." instance=ExtResource("5_pine")]
+position = Vector3(12, 0, -12)
+
+[node name="PineTree5" parent="." instance=ExtResource("5_pine")]
+position = Vector3(-1, 0, -12)
+
+[node name="PineTree6" parent="." instance=ExtResource("5_pine")]
+position = Vector3(6, 0, 12)
+
+[node name="PineTree7" parent="." instance=ExtResource("5_pine")]
+position = Vector3(-12, 0, 12)

@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" font-family="Menlo, Consolas, monospace">
+  <title>Wendmouth: rough city map (draft)</title>
+  <style>
+    .label { fill: #d9d4c7; font-size: 15px; font-weight: bold; letter-spacing: 1px; }
+    .small { fill: #9d9a93; font-size: 11px; }
+    .tiny { fill: #9d9a93; font-size: 9.5px; }
+    .hot { fill: #ffb46b; font-size: 17px; font-weight: bold; letter-spacing: 1px; }
+  </style>
+
+  <!-- ground -->
+  <rect width="1000" height="700" fill="#2b2a33"/>
+
+  <!-- hill contours (Highfield) -->
+  <g fill="none" stroke="#4a4f5a" stroke-width="1.5">
+    <ellipse cx="500" cy="165" rx="230" ry="125"/>
+    <ellipse cx="500" cy="160" rx="170" ry="92"/>
+    <ellipse cx="500" cy="155" rx="110" ry="60"/>
+  </g>
+
+  <!-- districts -->
+  <path d="M40,60 L360,50 L380,250 L300,300 L150,290 L40,250 Z" fill="#5c6165" opacity="0.55"/>
+  <path d="M650,50 L900,60 L910,230 L760,270 L700,230 Z" fill="#5c6165" opacity="0.55"/>
+  <path d="M410,105 L590,100 L600,225 L420,235 Z" fill="#8c8f91" opacity="0.45"/>
+  <path d="M600,205 L730,200 L740,292 L605,292 Z" fill="#7d7d7a" opacity="0.5"/>
+  <ellipse cx="500" cy="365" rx="92" ry="58" fill="#8a4a3a" opacity="0.55"/>
+  <path d="M745,330 L880,325 C860,360 830,400 800,425 L760,440 Z" fill="#4a4f5a" opacity="0.9"/>
+  <path d="M390,478 L670,478 L680,585 L400,590 Z" fill="#5e3329" opacity="0.6"/>
+  <path d="M150,560 L330,555 L330,640 L160,645 Z" fill="#5c6165" opacity="0.7"/>
+  <path d="M60,480 L330,476 L335,540 L70,550 Z" fill="#59603a" opacity="0.6"/>
+
+  <!-- Kilnside: the first neighborhood -->
+  <path d="M300,332 L408,320 L414,440 L345,447 C325,405 307,372 300,332 Z" fill="#ffb46b" opacity="0.22" stroke="#ffb46b" stroke-width="2.5"/>
+
+  <!-- river Wend and the estuary -->
+  <path d="M760,440 C820,420 860,380 905,350 L1000,330 L1000,640 L905,610 C860,560 820,500 760,470 Z" fill="#2c4a5c"/>
+  <path d="M0,455 C120,440 200,472 300,452 S460,420 560,440 S700,472 780,455" fill="none" stroke="#2c4a5c" stroke-width="24"/>
+  <!-- canal: the Kiln Cut -->
+  <path d="M335,448 C315,400 285,365 220,335 S90,282 0,272" fill="none" stroke="#2c4a5c" stroke-width="6"/>
+  <circle cx="318" cy="415" r="9" fill="#2c4a5c"/>
+
+  <!-- main roads -->
+  <g fill="none" stroke="#a3a19b" stroke-width="3.5" stroke-linecap="round">
+    <path d="M408,370 C340,375 260,390 150,400 L0,405"/>
+    <path d="M500,307 C500,260 495,220 500,140 L505,0"/>
+    <path d="M592,365 C660,360 720,345 780,350"/>
+    <path d="M470,423 L468,470 C460,520 440,560 430,700"/>
+    <path d="M592,372 C620,400 610,430 605,470 L620,520"/>
+    <path d="M0,640 C200,610 400,600 560,612 S800,610 905,560"/>
+    <path d="M300,140 C380,150 430,170 500,175 S650,170 760,160 L1000,150"/>
+  </g>
+  <!-- ring road -->
+  <ellipse cx="500" cy="365" rx="95" ry="62" fill="none" stroke="#d8d2bf" stroke-width="6"/>
+  <!-- bridges -->
+  <g fill="#d8d2bf">
+    <rect x="463" y="418" width="11" height="36"/>
+    <rect x="598" y="436" width="11" height="38"/>
+  </g>
+
+  <!-- railway -->
+  <g fill="none">
+    <path id="rail" d="M0,312 C150,302 250,330 340,316 S470,292 560,300 S690,302 760,290 L905,268 L1000,262" stroke="#d9d4c7" stroke-width="2.5"/>
+    <path d="M0,312 C150,302 250,330 340,316 S470,292 560,300 S690,302 760,290 L905,268 L1000,262" stroke="#d9d4c7" stroke-width="8" stroke-dasharray="1.5 7" opacity="0.8"/>
+  </g>
+  <!-- viaduct arches -->
+  <g fill="none" stroke="#d9d4c7" stroke-width="1.5">
+    <path d="M780,296 a7,7 0 0 1 14,0 a7,7 0 0 1 14,0 a7,7 0 0 1 14,0 a7,7 0 0 1 14,0 a7,7 0 0 1 14,0"/>
+  </g>
+  <!-- stations -->
+  <g fill="#2b2a33" stroke="#d9d4c7" stroke-width="2.5">
+    <rect x="550" y="292" width="20" height="14"/>
+    <rect x="330" y="310" width="14" height="11"/>
+  </g>
+
+  <!-- landmarks -->
+  <!-- minster -->
+  <path d="M492,358 L498,330 L504,358 Z" fill="#d9d4c7"/>
+  <!-- Highfield towers -->
+  <g fill="#c9bfa6">
+    <rect x="455" y="140" width="9" height="26"/><rect x="480" y="128" width="9" height="30"/>
+    <rect x="505" y="135" width="9" height="28"/><rect x="530" y="145" width="9" height="24"/>
+  </g>
+  <!-- gasholder -->
+  <circle cx="372" cy="505" r="13" fill="none" stroke="#c9bfa6" stroke-width="2.5"/>
+  <circle cx="372" cy="505" r="7" fill="none" stroke="#c9bfa6" stroke-width="1"/>
+  <!-- cranes -->
+  <g stroke="#c9bfa6" stroke-width="2.5" fill="none">
+    <path d="M800,400 L800,372 L824,372"/><path d="M835,388 L835,360 L857,360"/>
+  </g>
+  <!-- old kiln chimney -->
+  <rect x="388" y="398" width="6" height="18" fill="#ffb46b"/>
+
+  <!-- labels -->
+  <text x="120" y="160" class="label">LARKWOOD</text>
+  <text x="120" y="178" class="small">1930s suburbs</text>
+  <text x="730" y="130" class="label">CRESSING</text>
+  <text x="730" y="148" class="small">new-build estates</text>
+  <text x="430" y="210" class="label">HIGHFIELD</text>
+  <text x="430" y="226" class="small">tower blocks on the hill</text>
+  <text x="608" y="230" class="label">INFIRMARY</text>
+  <text x="608" y="246" class="small">&amp; university</text>
+  <text x="452" y="385" class="label">OLD TOWN</text>
+  <text x="458" y="400" class="small">minster, market</text>
+  <text x="306" y="372" class="hot" style="font-size:14px">KILNSIDE</text>
+  <text x="95" y="345" class="tiny">Kiln Cut</text>
+  <text x="335" y="470" class="tiny">basin</text>
+  <text x="785" y="320" class="label">THE QUAY</text>
+  <text x="785" y="336" class="small">docks, new flats</text>
+  <text x="470" y="520" class="label">OVER WEND</text>
+  <text x="470" y="536" class="small">south bank, arches</text>
+  <text x="350" y="528" class="tiny">gasholder</text>
+  <text x="80" y="520" class="label">THE FLATS</text>
+  <text x="80" y="536" class="small">marsh, allotments</text>
+  <text x="170" y="600" class="small">retail park</text>
+  <text x="660" y="628" class="tiny">southern bypass</text>
+  <text x="640" y="404" class="tiny">ring road</text>
+  <text x="560" y="283" class="tiny">Central</text>
+  <text x="300" y="300" class="tiny">Kilnside Halt</text>
+  <text x="815" y="262" class="tiny">viaduct</text>
+  <text x="140" y="438" class="small">river Wend</text>
+  <text x="930" y="470" class="label">SEA</text>
+
+  <!-- scale and north -->
+  <g transform="translate(40,665)">
+    <rect width="120" height="5" fill="#d9d4c7"/>
+    <text y="-6" class="tiny">0</text><text x="105" y="-6" class="tiny">1 km</text>
+  </g>
+  <g transform="translate(955,40)">
+    <path d="M0,-18 L7,6 L0,1 L-7,6 Z" fill="#d9d4c7"/>
+    <text x="-4" y="22" class="tiny">N</text>
+  </g>
+  <text x="560" y="690" class="tiny">Draft. Names are placeholders. Only Kilnside is playable.</text>
+</svg>

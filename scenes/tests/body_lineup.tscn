@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/tests/lineup.gd" id="1_lineup"]
+[ext_resource type="PackedScene" path="res://scenes/main.tscn" id="2_main"]
+[ext_resource type="PackedScene" path="res://scenes/characters/hero.tscn" id="3_hero"]
+[ext_resource type="PackedScene" path="res://scenes/characters/older.tscn" id="4_older"]
+[ext_resource type="PackedScene" path="res://scenes/characters/teen.tscn" id="5_teen"]
+[ext_resource type="PackedScene" path="res://scenes/characters/child.tscn" id="6_child"]
+
+[node name="BodyLineup" type="Node3D"]
+script = ExtResource("1_lineup")
+bodies = Array[PackedScene]([ExtResource("3_hero"), ExtResource("4_older"), ExtResource("5_teen"), ExtResource("6_child")])
+start = Vector3(-5.6, 0, 2)
+spacing = 1.1
+
+[node name="Main" parent="." instance=ExtResource("2_main")]

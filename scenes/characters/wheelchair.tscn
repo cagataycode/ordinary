@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/wheelchair.gd" id="1_chair"]
+[ext_resource type="PackedScene" path="res://assets/props/wheelchair/wheelchair.glb" id="2_model"]
+[ext_resource type="PackedScene" path="res://scenes/characters/older.tscn" id="3_rider"]
+
+[node name="Wheelchair" type="Node3D"]
+script = ExtResource("1_chair")
+rider = ExtResource("3_rider")
+
+[node name="Chair" parent="." instance=ExtResource("2_model")]

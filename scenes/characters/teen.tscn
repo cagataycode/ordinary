@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/characters/character_model.gd" id="1_model"]
+[ext_resource type="PackedScene" path="res://assets/characters/teen/teen.glb" id="2_body"]
+[ext_resource type="PackedScene" path="res://assets/characters/ual/UAL1_Standard.glb" id="3_clips"]
+[ext_resource type="PackedScene" path="res://assets/characters/ual2/UAL2_Standard.glb" id="4_clips"]
+
+[node name="Teen" type="Node3D"]
+script = ExtResource("1_model")
+clip_sources = Array[PackedScene]([ExtResource("3_clips"), ExtResource("4_clips")])
+
+[node name="teen" parent="." instance=ExtResource("2_body")]

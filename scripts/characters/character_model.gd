@@ -1,0 +1,140 @@
+class_name CharacterModel
+extends Node3D
+## A character body imported with a humanoid BoneMap (see
+## tools/art/library_import.gd). Plays clips by role, matches the walk to ground
+## speed so the feet don't slide, and carries a Posture on top of every clip.
+
+## How the character carries themselves: -1 open, 0 as animated, 1 slumped.
+@export_range(-1.0, 1.0) var posture := 0.0:
+	set(value):
+		posture = value
+		if _posture:
+			_posture.slump = value
+## The body's own carriage: 1 for older adults (see Posture.stoop).
+@export_range(0.0, 1.0) var stoop := 0.0:
+	set(value):
+		stoop = value
+		if _posture:
+			_posture.stoop = value
+## Degrees the arms are carried out from the body: about 12 for heavy builds.
+@export_range(0.0, 30.0) var arms_out := 0.0:
+	set(value):
+		arms_out = value
+		if _posture:
+			_posture.arms_out = value
+## Scenes whose AnimationPlayers hold the clips, merged in order (on a name
+## clash the first keeps it). Every body mapped to the humanoid profile can
+## share them. Empty: the body's own clips.
+@export var clip_sources: Array[PackedScene] = []
+## Plays animation in steps at this rate, like drawn sprite frames. 0 is smooth.
+@export var anim_fps := 12.0
+## Ground speed at which each moving clip's feet don't slide, in hip heights
+## per second, so it holds for any body. Measured from foot travel on the
+## library mannequin and our hero: Walk 1.01-1.05, Jog_Fwd 2.67-2.73.
+@export var walk_stride := 1.03
+@export var jog_stride := 2.7
+## Above this ground speed (m/s) the character jogs instead of walking.
+@export var jog_above := 1.6
+@export var idle_clip := "Idle"
+## Seconds to blend from one clip to the next.
+@export var blend := 0.2
+## For a named resident, their story's id. They carry their own color from it
+## instead of taking the street's, and darken with strain
+## (docs/design.md#the-people). ColorSpread updates them each morning.
+@export var story_id: StringName
+
+## Merged clip libraries by source list, shared by every character that uses them.
+static var _libraries := {}
+
+var _player: AnimationPlayer
+var _posture: Posture
+var _step_time := 0.0
+## Hip height above the feet, in metres, scale included.
+var _hip_height := 1.0
+
+
+func _enter_tree() -> void:
+	if not story_id.is_empty():
+		add_to_group(&"residents")
+
+
+func _ready() -> void:
+	_player = find_children("*", "AnimationPlayer", true, false).front()
+	var skeleton := find_children("*", "Skeleton3D", true, false).front() as Skeleton3D
+	if not clip_sources.is_empty():
+		if _player.has_animation_library(&""):
+			_player.remove_animation_library(&"")
+		_player.add_animation_library(&"", _shared_clips(clip_sources))
+	var hips := skeleton.find_bone("Hips")
+	if hips >= 0:
+		_hip_height = (skeleton.global_transform * skeleton.get_bone_global_rest(hips).origin).y - global_position.y
+	_posture = Posture.new()
+	_posture.name = "Posture"
+	_posture.slump = posture
+	_posture.stoop = stoop
+	_posture.arms_out = arms_out
+	skeleton.add_child(_posture)
+	if anim_fps > 0.0:
+		_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	idle()
+
+
+## Shows where their story stands: their own color from its state (grey while
+## Withdrawn, full at Contributing), darker per point of strain, and their
+## posture, from slumped to open, closing again with strain. The outline pass
+## reads the color back through toon.gdshader's person_code.
+func show_story(state: int, strain: int) -> void:
+	for mesh: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+		mesh.set_instance_shader_parameter(&"person_code", state * 3 + strain)
+	posture = clampf(1.0 - state * 2.0 / 3.0 + strain * 0.5, -1.0, 1.0)
+
+
+## Stands still with the given clip (Idle, Idle_Talking, Sitting_Idle...).
+func idle(clip := idle_clip) -> void:
+	_play(clip, 1.0)
+
+
+## Walks or jogs at the given ground speed (m/s); stands below a crawl.
+func move(speed: float) -> void:
+	if speed < 0.05:
+		idle()
+		return
+	if speed > jog_above:
+		_play("Jog_Fwd", speed / (jog_stride * _hip_height))
+	else:
+		_play("Walk", speed / (walk_stride * _hip_height))
+
+
+func _play(clip: String, rate: float) -> void:
+	if _player.current_animation != clip:
+		_player.play(clip, blend)
+	_player.speed_scale = rate
+
+
+func _process(delta: float) -> void:
+	if anim_fps <= 0.0:
+		return
+	_step_time += delta
+	var step := 1.0 / anim_fps
+	if _step_time >= step:
+		var steps := floorf(_step_time / step)
+		_step_time -= steps * step
+		_player.advance(steps * step)
+
+
+static func _shared_clips(sources: Array[PackedScene]) -> AnimationLibrary:
+	var key := ""
+	for source in sources:
+		key += source.resource_path + ";"
+	if not _libraries.has(key):
+		var merged := AnimationLibrary.new()
+		for source in sources:
+			var scene := source.instantiate()
+			var player := scene.find_children("*", "AnimationPlayer", true, false).front() as AnimationPlayer
+			var library := player.get_animation_library(&"")
+			for clip in library.get_animation_list():
+				if not merged.has_animation(clip):
+					merged.add_animation(clip, library.get_animation(clip))
+			scene.free()
+		_libraries[key] = merged
+	return _libraries[key]

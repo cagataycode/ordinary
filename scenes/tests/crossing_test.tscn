@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/tests/wheelchair_test.gd" id="1_test"]
+[ext_resource type="PackedScene" path="res://scenes/main.tscn" id="2_main"]
+[ext_resource type="PackedScene" path="res://scenes/characters/wheelchair.tscn" id="3_chair"]
+[ext_resource type="PackedScene" path="res://scenes/characters/older.tscn" id="4_older"]
+[ext_resource type="PackedScene" path="res://scenes/characters/hero.tscn" id="5_hero"]
+[ext_resource type="PackedScene" path="res://scenes/characters/broad.tscn" id="6_broad"]
+
+[node name="CrossingTest" type="Node3D"]
+script = ExtResource("1_test")
+chair = ExtResource("3_chair")
+riders = Array[PackedScene]([ExtResource("4_older"), ExtResource("5_hero")])
+standing = ExtResource("6_broad")
+from = Vector3(38.35, 0, 2.6)
+to = Vector3(38.35, 0, 12.4)
+parked_at = Vector3(40.2, 0, 1.6)
+standing_at = Vector3(37.2, 0, 2.4)
+view = Vector3(38.35, 0.05, 7.35)
+
+[node name="Main" parent="." instance=ExtResource("2_main")]
