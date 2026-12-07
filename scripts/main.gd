@@ -8,8 +8,14 @@ extends Node3D
 ## - Space stops.
 
 const WORLD_LAYER := 1
-## How close, in render pixels, a click must land to a person or the hero.
+## How close, in render pixels, a click must land to the hero, a seat or the door.
 const PICK_RADIUS := 14.0
+## A person is clicked anywhere on their body: within this many meters of the
+## line from their feet to the top of their head, and never less than
+## PERSON_MIN_PIXELS, so they stay easy to hit when zoomed out.
+const PERSON_HEIGHT := 1.7
+const PERSON_HALF_WIDTH := 0.35
+const PERSON_MIN_PIXELS := 8.0
 ## Held this long on the hero, a press becomes waiting.
 const WAIT_HOLD := 0.35
 
@@ -100,14 +106,22 @@ func pick_world(screen_pos: Vector2) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(query)
 
 
-# The nearest visible person (a named resident) under the click, by their middle.
+# The nearest visible person (a named resident) under the click, anywhere on
+# their body.
 func _pick_person(at: Vector2) -> Node3D:
+	var cam := camera_rig.camera
+	var pixels_per_meter := get_viewport().get_visible_rect().size.y / cam.size
 	var best: Node3D = null
-	var best_d := PICK_RADIUS
+	var best_d := maxf(PERSON_HALF_WIDTH * pixels_per_meter, PERSON_MIN_PIXELS)
 	for person: Node3D in get_tree().get_nodes_in_group(&"residents"):
 		if not person.is_visible_in_tree():
 			continue
-		var d := _screen_distance(person, at)
+		var feet := person.global_position
+		var head := feet + Vector3.UP * PERSON_HEIGHT
+		if cam.is_position_behind(feet) or cam.is_position_behind(head):
+			continue
+		var d := at.distance_to(Geometry2D.get_closest_point_to_segment(
+				at, cam.unproject_position(feet), cam.unproject_position(head)))
 		if d < best_d:
 			best_d = d
 			best = person
