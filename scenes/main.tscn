@@ -7,6 +7,7 @@
 [ext_resource type="Material" path="res://materials/hero_accent.tres" id="5_accent"]
 [ext_resource type="Script" path="res://scripts/area/color_spread.gd" id="6_spread"]
 [ext_resource type="Script" path="res://scripts/ui/talk_ui.gd" id="7_talk"]
+[ext_resource type="Script" path="res://scripts/systems/hero_routine.gd" id="8_routine"]
 
 [sub_resource type="Environment" id="Environment_world"]
 background_mode = 1
@@ -54,3 +55,7 @@ level = NodePath("../Level")
 
 [node name="TalkUI" type="CanvasLayer" parent="."]
 script = ExtResource("7_talk")
+
+[node name="HeroRoutine" type="CanvasLayer" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("8_routine")
+player = NodePath("../Player")

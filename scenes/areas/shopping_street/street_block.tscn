@@ -150,6 +150,16 @@ position = Vector3(10.5, 0, 1.5)
 script = ExtResource("6_place")
 id = &"lyles"
 
+[node name="Home" type="Marker3D" parent="."]
+position = Vector3(-15.5, 0, 1.2)
+script = ExtResource("6_place")
+id = &"home"
+
+[node name="Halt" type="Marker3D" parent="."]
+position = Vector3(30.5, 0, 1.6)
+script = ExtResource("6_place")
+id = &"halt"
+
 [node name="BenchSeat" type="Marker3D" parent="." groups=["seats"]]
 position = Vector3(-6.4, 0, 0.9)
 

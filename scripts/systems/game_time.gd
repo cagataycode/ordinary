@@ -67,6 +67,43 @@ static func free_spans(day: int) -> Array[Vector2i]:
 	return [Vector2i(OUT_OF_DOOR, TRAIN_OUT), Vector2i(TRAIN_BACK, LATEST)]
 
 
+## Where the hero's day has them (docs/design.md#days-and-time).
+enum HeroPhase {
+	MORNING,  ## At home, the skippable routine from waking to 6:30.
+	FREE,  ## Out, choosing where to be.
+	AWAY,  ## On the train and at work.
+}
+
+## From 8:00 to the train the hero keeps checking their watch.
+const WATCH_FROM := 8 * 60
+## Sleeping is possible from this time: a day can't be slept away.
+const SLEEP_FROM := 18 * 60
+
+
+static func hero_phase(day: int, minute: int) -> HeroPhase:
+	if is_weekend(day):
+		return HeroPhase.FREE
+	if minute < OUT_OF_DOOR:
+		return HeroPhase.MORNING
+	if minute >= TRAIN_OUT and minute < TRAIN_BACK:
+		return HeroPhase.AWAY
+	return HeroPhase.FREE
+
+
+## The train is due or gone and the hero isn't on it yet: on a weekday, from
+## 8:20 until they'd be back.
+static func train_due(day: int, minute: int) -> bool:
+	return not is_weekend(day) and minute >= TRAIN_OUT and minute < TRAIN_BACK
+
+
+static func checks_watch(day: int, minute: int) -> bool:
+	return not is_weekend(day) and minute >= WATCH_FROM and minute < TRAIN_OUT
+
+
+static func can_sleep(minute: int) -> bool:
+	return minute >= SLEEP_FROM
+
+
 static func is_free(day: int, minute: int) -> bool:
 	for span in free_spans(day):
 		if minute >= span.x and minute < span.y:

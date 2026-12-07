@@ -100,7 +100,7 @@ Decided 2026-12-06.
 | 8:20 | The train leaves the Halt. Wherever the hero is, they catch it; a situation still open counts as leaving it. The train is the hero's own [promise](#core-loop). |
 | 9:00–17:00 | Work, as a time-lapse |
 | 17:30 | Off the train at the Halt |
-| Evening and night | Free until the hero sleeps. At 3 a.m. at the latest, they go home. A late night costs nothing the next day. |
+| Evening and night | Free until the hero sleeps, at their front door, from 18:00 (decided 2026-12-07, so a day can't be slept away). At 3 a.m. at the latest, they go home. A late night costs nothing the next day. |
 
 About 15 real minutes with a typical evening, about 20 if the hero stays out late.
 

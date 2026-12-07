@@ -2,7 +2,8 @@ extends Node3D
 ## Wires the level together: bakes navigation and turns the mouse into the
 ## hero's orders, point and click (docs/plan.md#movement):
 ## - click the ground to walk there, double-click to hurry;
-## - click a person to walk up to them, a seat to sit on it;
+## - click a person to walk up to them, a seat to sit on it, the hero's front
+##   door to go home (and sleep, from 18:00);
 ## - press and hold on the hero to wait (the clock runs fast) until let go;
 ## - Space stops.
 
@@ -16,6 +17,7 @@ const WAIT_HOLD := 0.35
 @onready var player: Player = $Player
 @onready var camera_rig: CameraRig = $CameraRig
 @onready var click_marker: Node3D = $ClickMarker
+@onready var routine: HeroRoutine = $HeroRoutine
 
 var _press_on_hero := -1.0  # Seconds the button has been held on the hero; -1 if not.
 
@@ -62,6 +64,11 @@ func _click(at: Vector2, double: bool) -> void:
 	if person:
 		click_marker.visible = false
 		player.walk_to(person, 1.2, double)
+		return
+	var home := routine.place(HeroRoutine.HOME)
+	if home and _screen_distance(home, at, 1.0) < PICK_RADIUS * 1.5:
+		click_marker.visible = false
+		routine.go_home()
 		return
 	var seat := _pick_seat(at)
 	if seat:

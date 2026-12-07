@@ -54,3 +54,25 @@ func test_day_masks_pick_days() -> void:
 	check(GameTime.on_day(GameTime.WEEKDAYS, 4), "Friday is in WEEKDAYS")
 	check(not GameTime.on_day(GameTime.WEEKDAYS, 5), "Saturday isn't")
 	check(GameTime.on_day(GameTime.WEEKEND, 13), "day 13 is a Sunday")
+
+
+func test_the_heros_day_has_its_phases() -> void:
+	var P := GameTime.HeroPhase
+	check_eq(GameTime.hero_phase(0, GameTime.parse("6:10")), P.MORNING, "the routine")
+	check_eq(GameTime.hero_phase(0, GameTime.parse("6:30")), P.FREE, "out of the door")
+	check_eq(GameTime.hero_phase(0, GameTime.parse("8:20")), P.AWAY, "the train")
+	check_eq(GameTime.hero_phase(0, GameTime.parse("17:30")), P.FREE, "back")
+	check_eq(GameTime.hero_phase(5, GameTime.parse("12:00")), P.FREE, "Saturday")
+
+
+func test_the_train_and_the_watch() -> void:
+	check(not GameTime.train_due(0, GameTime.parse("8:19")), "not yet")
+	check(GameTime.train_due(0, GameTime.parse("8:20")), "8:20")
+	check(GameTime.train_due(0, GameTime.parse("9:05")), "a jump past it still catches it")
+	check(not GameTime.train_due(0, GameTime.parse("17:30")), "back")
+	check(not GameTime.train_due(6, GameTime.parse("8:20")), "no train on Sunday")
+	check(GameTime.checks_watch(0, GameTime.parse("8:05")), "watch from eight")
+	check(not GameTime.checks_watch(0, GameTime.parse("7:59")), "not before")
+	check(not GameTime.checks_watch(5, GameTime.parse("8:05")), "not at weekends")
+	check(not GameTime.can_sleep(GameTime.parse("12:00")), "no sleeping the day away")
+	check(GameTime.can_sleep(GameTime.parse("1:00")), "late")

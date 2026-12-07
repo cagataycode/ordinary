@@ -30,8 +30,20 @@ const PARTING_SECONDS := 2.2
 
 var running := false
 
+var _abandoned := false  # The train came: the situation ends as a walk-away.
+
 var _ui: TalkUI
 var _hero: Player
+
+
+func _enter_tree() -> void:
+	add_to_group(&"situation_spots")
+
+
+## Ends a running situation as if the hero walked away (the 8:20 train).
+func abandon() -> void:
+	if running:
+		_abandoned = true
 
 
 func _find() -> void:
@@ -63,7 +75,7 @@ func _process(_delta: float) -> void:
 
 
 func _hero_left() -> bool:
-	return _hero.global_position.distance_to(resident.global_position) > leave_radius
+	return _abandoned or _hero.global_position.distance_to(resident.global_position) > leave_radius
 
 
 func _run() -> void:
@@ -159,6 +171,7 @@ func _finish(minutes: int) -> void:
 	_ui.clear()
 	resident.idle()
 	running = false
+	_abandoned = false
 	Clock.release(&"talk")
 	Clock.advance(minutes)
 
