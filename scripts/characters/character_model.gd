@@ -50,6 +50,8 @@ var _player: AnimationPlayer
 var _posture: Posture
 var _head_turn: HeadTurn
 var _step_time := 0.0
+var _gesture_left := 0.0  # Seconds of a one-off clip still to play.
+var _gesture_done := Callable()
 ## Hip height above the feet, in metres, scale included.
 var _hip_height := 1.0
 
@@ -104,6 +106,22 @@ func head_degrees() -> float:
 	return _head_turn.degrees if _head_turn else 0.0
 
 
+## Plays a clip once (a nod: "Yes"), then stands idle again. Calls `done`,
+## if given, when it ends.
+func gesture(clip: StringName, done := Callable()) -> void:
+	if not _player.has_animation(clip):
+		push_warning("CharacterModel: no clip '%s'" % clip)
+		return
+	_play(clip, 1.0)
+	_player.seek(0.0, true)
+	_gesture_left = _player.get_animation(clip).length
+	_gesture_done = done
+
+
+func is_gesturing() -> bool:
+	return _gesture_left > 0.0
+
+
 ## Stands still with the given clip (Idle, Idle_Talking, Sitting_Idle...).
 func idle(clip := idle_clip) -> void:
 	_play(clip, 1.0)
@@ -127,6 +145,14 @@ func _play(clip: String, rate: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if _gesture_left > 0.0:
+		_gesture_left -= delta
+		if _gesture_left <= 0.0:
+			idle()
+			var done := _gesture_done
+			_gesture_done = Callable()
+			if done.is_valid():
+				done.call()
 	if anim_fps <= 0.0:
 		return
 	_step_time += delta

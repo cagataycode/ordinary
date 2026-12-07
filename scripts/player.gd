@@ -6,6 +6,8 @@ extends CharacterBody3D
 ## they can talk to, the only talk hint (docs/design.md#dialogue).
 
 signal destination_reached
+## The hero walked up to someone (walk_to) and got there.
+signal reached_person(person: Node3D)
 
 @export var move_speed := 4.0
 ## Hurrying (a double-click) is this much faster. No sprint, no stamina.
@@ -126,6 +128,7 @@ func _clear() -> void:
 
 func _arrive() -> void:
 	_moving = false
+	var reached := _follow
 	if _follow:
 		face(_follow.global_position)
 		_follow = null
@@ -136,6 +139,8 @@ func _arrive() -> void:
 		model.global_rotation.y = seat.global_rotation.y
 		play_act(&"Sitting_Idle")
 	destination_reached.emit()
+	if reached and is_instance_valid(reached):
+		reached_person.emit(reached)
 
 
 func _physics_process(delta: float) -> void:

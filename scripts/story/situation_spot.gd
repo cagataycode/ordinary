@@ -7,6 +7,10 @@ extends Node3D
 ##
 ## The opening starts on its own: there's no prompt. Once it has started,
 ## walking off past `leave_radius` is the Leave option.
+##
+## Walked up to when nothing is open (outside the window, or already played
+## today), the resident turns to the hero, nods, and turns back to what they
+## were doing: a click on someone always gets an answer, with no words.
 
 @export var story_id: StringName
 @export var resident: CharacterModel
@@ -25,6 +29,8 @@ const ACT_CLIPS := {
 	&"lend_hand": &"Interact",
 	&"follow": &"",
 }
+## The resident's answer when walked up to with nothing open.
+const NOD_CLIP := &"Yes"
 ## Seconds each line of a walked-away-from reply stays up.
 const PARTING_SECONDS := 2.2
 
@@ -34,6 +40,7 @@ var _abandoned := false  # The train came: the situation ends as a walk-away.
 
 var _ui: TalkUI
 var _hero: Player
+var nods := 0  # Times the resident has nodded, for tests.
 
 
 func _enter_tree() -> void:
@@ -51,6 +58,8 @@ func _find() -> void:
 		_ui = get_tree().get_first_node_in_group(&"talk_ui") as TalkUI
 	if not _hero:
 		_hero = get_tree().get_first_node_in_group(&"hero") as Player
+		if _hero:
+			_hero.reached_person.connect(_on_reached)
 
 
 func state() -> StoryState:
@@ -72,6 +81,20 @@ func _process(_delta: float) -> void:
 		Clock.waiting = false
 	if d < start_radius:
 		_run()
+
+
+func _on_reached(person: Node3D) -> void:
+	if person != resident or running or resident.is_gesturing():
+		return
+	var s := state()
+	if s and s.is_open_at(Clock.day, Clock.minute):
+		return
+	nods += 1
+	var turned := resident.rotation.y
+	_face(resident, _hero.global_position)
+	resident.gesture(NOD_CLIP, func() -> void:
+		if not running:
+			resident.rotation.y = turned)
 
 
 func _hero_left() -> bool:
