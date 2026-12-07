@@ -14,6 +14,7 @@ const SAME_SPOT := 3.0
 var _slider: HSlider
 var _label: Label
 var _time_label: Label
+var _stories_label: Label
 var _last_spot := Vector3.INF
 
 
@@ -25,7 +26,14 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if visible:
-		_time_label.text = Clock.describe() + ("" if Clock.is_running() else "  (stopped)")
+		_time_label.text = Clock.describe() + ("" if Clock.is_running() else "  (stopped)") \
+				+ ("  (waiting)" if Clock.waiting else "")
+		var rows := PackedStringArray()
+		for s in Stories.book.all():
+			var next := s.situation()
+			rows.append("%s: %s, next %s" % [s.story.resident, s.describe(),
+					"\"%s\"" % next.title if next else "none"])
+		_stories_label.text = "\n".join(rows)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -101,6 +109,8 @@ func _build_ui() -> void:
 
 	_time_label = Label.new()
 	box.add_child(_time_label)
+	_stories_label = Label.new()
+	box.add_child(_stories_label)
 
 	var row := HBoxContainer.new()
 	box.add_child(row)

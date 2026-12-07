@@ -1,45 +1,143 @@
 class_name Player
 extends CharacterBody3D
-## Click-to-move character driven by a NavigationAgent3D.
+## The hero. Point and click, as in docs/plan.md#movement: walks (or hurries)
+## to a point on the navmesh, to a person or to a seat, stops, sits, and plays
+## the act a situation asks for.
 
 signal destination_reached
 
 @export var move_speed := 4.0
+## Hurrying (a double-click) is this much faster. No sprint, no stamina.
+@export var hurry_multiplier := 1.4
 @export var turn_sharpness := 14.0
 
 @onready var agent: NavigationAgent3D = $NavigationAgent3D
 @onready var model: Node3D = $Model
 @onready var character: CharacterModel = $Model/Character
 
+var hurrying := false
+
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _moving := false
+var _follow: Node3D  # Walking to a person: the target moves with them.
+var _follow_distance := 0.0
+var _seat: Node3D  # Where the hero sits once they get there.
+var _act := &""  # A clip playing in place of idle, e.g. a situation's act.
 
 
-func move_to(point: Vector3) -> void:
+func _enter_tree() -> void:
+	add_to_group(&"hero")
+
+
+func move_to(point: Vector3, hurry := false) -> void:
+	_clear()
+	hurrying = hurry
 	agent.target_position = point
 	_moving = true
+
+
+## Walks up to someone and stops `distance` meters short of them.
+func walk_to(target: Node3D, distance := 1.2, hurry := false) -> void:
+	move_to(target.global_position, hurry)
+	_follow = target
+	_follow_distance = distance
+
+
+## Walks to a seat (a Node3D whose +Z is the way a sitter faces) and sits.
+func sit_at(seat: Node3D) -> void:
+	move_to(seat.global_position)
+	_seat = seat
+
+
+func stop() -> void:
+	_clear()
+	_moving = false
+	agent.target_position = global_position
+
+
+func is_moving() -> bool:
+	return _moving
+
+
+func is_sitting() -> bool:
+	return _act == &"Sitting_Idle"
+
+
+## Plays a clip in place of standing idle, until the hero moves or stand() is
+## called. Empty: plain idle.
+func play_act(clip: StringName) -> void:
+	_act = clip
+	if clip.is_empty():
+		character.idle()
+	else:
+		character.idle(clip)
+
+
+func stand() -> void:
+	if is_sitting():
+		global_position += model.global_basis.z * 0.45
+	play_act(&"")
+
+
+## Turns to look at a point, without moving.
+func face(point: Vector3) -> void:
+	var to := point - global_position
+	to.y = 0.0
+	if to.length() > 0.01:
+		model.rotation.y = atan2(to.x, to.z)
+
+
+func _clear() -> void:
+	if is_sitting():
+		stand()
+	_act = &""
+	_follow = null
+	_seat = null
+	hurrying = false
+
+
+func _arrive() -> void:
+	_moving = false
+	if _follow:
+		face(_follow.global_position)
+		_follow = null
+	if _seat:
+		var seat := _seat
+		_seat = null
+		global_position = Vector3(seat.global_position.x, global_position.y, seat.global_position.z)
+		model.global_rotation.y = seat.global_rotation.y
+		play_act(&"Sitting_Idle")
+	destination_reached.emit()
 
 
 func _physics_process(delta: float) -> void:
 	var horizontal := Vector3.ZERO
 	if _moving:
-		if agent.is_navigation_finished():
-			_moving = false
-			destination_reached.emit()
+		if _follow and is_instance_valid(_follow):
+			agent.target_position = _follow.global_position
+		var close_enough := _follow != null and \
+				global_position.distance_to(_follow.global_position) <= _follow_distance
+		var near_seat := _seat != null and \
+				Vector2(global_position.x - _seat.global_position.x,
+						global_position.z - _seat.global_position.z).length() < 0.6
+		if close_enough or near_seat or agent.is_navigation_finished():
+			_arrive()
 		else:
 			var to_next := agent.get_next_path_position() - global_position
 			to_next.y = 0.0
 			if to_next.length() > 0.01:
 				var dir := to_next.normalized()
-				horizontal = dir * move_speed
+				horizontal = dir * move_speed * (hurry_multiplier if hurrying else 1.0)
 				var facing := atan2(dir.x, dir.z)
 				model.rotation.y = lerp_angle(model.rotation.y, facing, 1.0 - exp(-turn_sharpness * delta))
 
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
-	character.move(horizontal.length())
-	if is_on_floor():
+	if horizontal != Vector3.ZERO or _act.is_empty():
+		character.move(horizontal.length())
+	if is_on_floor() or is_sitting():
 		velocity.y = 0.0
 	else:
 		velocity.y -= _gravity * delta
-	move_and_slide()
+	if not is_sitting():
+		move_and_slide()

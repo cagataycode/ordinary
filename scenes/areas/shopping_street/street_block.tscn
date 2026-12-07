@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://scripts/area/area.gd" id="4_area"]
 [ext_resource type="Script" path="res://scripts/art/junction.gd" id="5_junction"]
 [ext_resource type="Script" path="res://scripts/area/place.gd" id="6_place"]
+[ext_resource type="PackedScene" path="res://scenes/characters/older.tscn" id="7_older"]
+[ext_resource type="Script" path="res://scripts/story/situation_spot.gd" id="8_spot"]
 
 [sub_resource type="NavigationMesh" id="NavigationMesh_street"]
 agent_height = 1.5
@@ -147,3 +149,17 @@ id = &"laundrette"
 position = Vector3(10.5, 0, 1.5)
 script = ExtResource("6_place")
 id = &"lyles"
+
+[node name="BenchSeat" type="Marker3D" parent="." groups=["seats"]]
+position = Vector3(-6.4, 0, 0.9)
+
+[node name="Winston" parent="." instance=ExtResource("7_older")]
+position = Vector3(2.4, 0, 0.7)
+story_id = &"winston"
+
+[node name="WinstonSpot" type="Node3D" parent="." node_paths=PackedStringArray("resident", "seat")]
+position = Vector3(2.4, 0, 0.7)
+script = ExtResource("8_spot")
+story_id = &"winston"
+resident = NodePath("../Winston")
+seat = NodePath("../BenchSeat")

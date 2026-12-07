@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/camera/camera_rig.tscn" id="4_camera"]
 [ext_resource type="Material" path="res://materials/hero_accent.tres" id="5_accent"]
 [ext_resource type="Script" path="res://scripts/area/color_spread.gd" id="6_spread"]
+[ext_resource type="Script" path="res://scripts/ui/talk_ui.gd" id="7_talk"]
 
 [sub_resource type="Environment" id="Environment_world"]
 background_mode = 1
@@ -50,3 +51,6 @@ surface_material_override/0 = ExtResource("5_accent")
 [node name="ColorSpread" type="Node" parent="." node_paths=PackedStringArray("level")]
 script = ExtResource("6_spread")
 level = NodePath("../Level")
+
+[node name="TalkUI" type="CanvasLayer" parent="."]
+script = ExtResource("7_talk")
