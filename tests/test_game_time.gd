@@ -76,3 +76,16 @@ func test_the_train_and_the_watch() -> void:
 	check(not GameTime.checks_watch(5, GameTime.parse("8:05")), "not at weekends")
 	check(not GameTime.can_sleep(GameTime.parse("12:00")), "no sleeping the day away")
 	check(GameTime.can_sleep(GameTime.parse("1:00")), "late")
+
+
+func test_hero_plan_names_the_next_fixed_point() -> void:
+	check_eq(GameTime.hero_plan(0, 7 * 60), "Work: the 8:20 train", "Monday 7:00")
+	check_eq(GameTime.hero_plan(0, 18 * 60 - 1), "Home after 18:00", "Monday 17:59")
+	check_eq(GameTime.hero_plan(0, 18 * 60), "Home by 3:00", "Monday 18:00")
+	check_eq(GameTime.hero_plan(0, GameTime.parse("1:30")), "Home by 3:00", "Monday night 1:30")
+	check_eq(GameTime.hero_plan(5, 10 * 60), "Day off. Home after 18:00", "Saturday 10:00")
+
+
+func test_hero_plan_is_empty_while_away_or_at_home() -> void:
+	check_eq(GameTime.hero_plan(0, 6 * 60), "", "Monday 6:00, the morning routine")
+	check_eq(GameTime.hero_plan(0, 12 * 60), "", "Monday noon, at work")

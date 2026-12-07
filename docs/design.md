@@ -1,6 +1,6 @@
 # Game Design (working draft)
 
-Last updated: 2026-12-06. Incomplete; see [Open questions](#open-questions).
+Last updated: 2026-12-07. Incomplete; see [Open questions](#open-questions).
 
 ## Concept
 
@@ -111,7 +111,7 @@ About 15 real minutes with a typical evening, about 20 if the hero stays out lat
 - Residents' routines have a weekday and a weekend version, and some have a day of their own (Iris on Fridays, Ruth's Saturday story time).
 - **There's no last day.** The ending comes when the neighborhood is warm, not when a calendar runs out.
 
-**Telling the time**, with no clock on screen: the light and the sky, St Saggar's bell on the hour, the trains, shops opening and closing, and the hero's watch, which they glance at whenever they wait and when the clock jumps after a situation.
+**Telling the time**: a small HUD in the top-left corner always shows the day and the time, and under them the hero's next fixed point: the 8:20 train on a weekday morning, then when they can go home and the latest they can stay out (decided 2026-12-07; until then there was no clock on screen). It shows only the hero's own day, never anyone else's hours, which are still learned by watching. The world tells the time too: the light and the sky, St Saggar's bell on the hour, the trains, shops opening and closing, and the hero's watch, which they glance at whenever they wait and when the clock jumps after a situation.
 
 **The hero can't miss work**, and can't call in sick. The fixed 9 to 5 is what makes where to be the main decision, and every story in the cast can be reached around it. The one exception is the [last morning](#ending).
 
@@ -530,4 +530,5 @@ Kept: Plato's case that women can do any job men do.
 
 - **The dark end:** how dark a strained person and a cold area get at worst, how dark the game goes, and how it handles self-harm themes.
 - **New Game+ scope** (after release): it implies a second neighborhood, which doubles content. Is the new hero from the new neighborhood? (A resident of the old one would already be Contributing or untouched.)
+- **A minimap?** Not decided. It would help players find their way and learn the streets, but [Not verbs, on purpose](#verbs) has street signs and a map board at the Halt doing that job, and a minimap risks becoming an objective marker ([pillar 1](#pillars)) if it ever shows people. If there is one, it shows streets and places only.
 - **Readability:** with no quest prompts, every distressed situation needs clear cues (animation, a sound motif per kind of distress, lighting). Test early whether players find stories on their own.

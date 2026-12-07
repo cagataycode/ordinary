@@ -145,3 +145,19 @@ static func hour(minute: int) -> int:
 static func format(minute: int) -> String:
 	var m := on_clock(minute)
 	return "%d:%02d" % [m / 60, m % 60]
+
+
+## The hero's next fixed point, as the HUD shows it under the time: the
+## train on a weekday morning, then when they can go to bed and how late
+## they can stay out. Empty while they're away at work or in the morning
+## routine.
+static func hero_plan(day: int, minute: int) -> String:
+	match hero_phase(day, minute):
+		HeroPhase.MORNING, HeroPhase.AWAY:
+			return ""
+	if not is_weekend(day) and minute < TRAIN_OUT:
+		return "Work: the %s train" % format(TRAIN_OUT)
+	if minute < SLEEP_FROM:
+		return "Day off. Home after %s" % format(SLEEP_FROM) if is_weekend(day) \
+				else "Home after %s" % format(SLEEP_FROM)
+	return "Home by %s" % format(LATEST)
