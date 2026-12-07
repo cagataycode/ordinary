@@ -1,57 +1,33 @@
 # Ordinary
 
-A story-led urban RPG/adventure about noticing people, in low-poly 3D rendered
-as pixel art (working title). The design is in [docs/design.md](docs/design.md),
-and the plan and what's built so far are in [docs/plan.md](docs/plan.md).
+A quiet story game about noticing people.
 
-## Versions
+Kilnside is an ordinary neighborhood at night: terraced streets, a
+laundrette, a corner shop, the last train home. Everyone here is carrying
+something, and nobody can see that the others are too. You play someone
+just as ordinary, with a job, a train to catch and a few free hours around
+it. One day feels different, and you start to notice.
 
-| Tool | Version | Used for |
-| --- | --- | --- |
-| Godot | 4.6.3 stable (Forward+) | the game, tests, screenshots |
-| Blender | 5.3.0 | `tools/art/make_character.py` |
-| Python | 3 (3.14 used) | `tools/art/make_textures.py`, `kenney_aid.py` |
+There are no quest markers and no one tells you who needs help. You find
+people by watching them: what they do, where they are, and when. When you
+step in, you don't fix anyone's life. You stay, listen, sit with them or
+lend a hand, and they take their own steps. You can always walk away.
 
-`tools/godot.sh` finds Godot (`$GODOT`, then `godot` on the PATH, then
-`/Applications/Godot.app`) and warns when the version isn't 4.6.3.
+Your days are short. People keep their own hours, so you can't be
+everywhere, and choosing where to be is the main decision. Overnight
+things change, and color slowly comes back to the streets around the
+people you've reached. Nobody gets graded, and you don't have to reach
+everyone.
 
-## Setup, once per clone
+## Playing
 
-```bash
-git config core.hooksPath .githooks
-```
+- **Click** the ground to walk there; **double-click** to hurry.
+- **Click a person** to walk up to them, or a bench to sit down.
+- **Press and hold on yourself** to wait while time passes.
+- **Hold Tab** (or the right mouse button) to see who's around to talk to.
+- **Space** stops. **Q** and **E** turn the camera; the **mouse wheel** zooms.
+- In a conversation, click the speech bubble or press **Enter** to go on,
+  and pick what to do with a click or the number keys. To leave, just walk
+  away.
 
-This turns on the pre-commit hook, which runs `tools/check.sh` before every
-commit. To skip it once, use `git commit --no-verify`.
-
-## Commands
-
-All of these run from the project folder.
-
-| What | Command |
-| --- | --- |
-| Everything a change must pass: import, unit tests, scene tests, smoke run of the main scene | `tools/check.sh` |
-| Unit tests only (optionally only files whose name contains a word) | `tools/godot.sh --headless --path . -s res://tests/run_tests.gd [-- clock]` |
-| One scene test | `tools/godot.sh --headless --path . res://tests/scenes/click_winston.tscn` |
-| Screenshots of the game | `tools/godot.sh --path . -s res://tools/capture.gd -- --out <folder> [options]` (options are listed at the top of `tools/capture.gd`) |
-| Rebuild the renders that come from test scenes into `build/renders/`, to compare with `docs/renders/` | `tools/renders.sh` |
-| Build a character in Blender | `/Applications/Blender.app/Contents/MacOS/Blender -b -P tools/art/make_character.py -- --look hero` |
-| Paint the street textures | `python3 tools/art/make_textures.py` |
-
-## Tests
-
-- **Unit tests**: `tests/test_*.gd`, methods named `test_*`, built on
-  `tests/test_case.gd`. They don't load scenes. The tests that check refused
-  choices print errors on purpose.
-- **Scene tests**: `tests/scenes/*.tscn`. Each loads real scenes, prints
-  `PASS` or `FAIL` and a reason, and quits with 0 or 1. They run as scenes
-  rather than with `-s` because a `-s` script can't use the autoloads
-  (`Clock`, `Stories`) by name.
-- After adding a script with a new `class_name`, `tools/check.sh` imports
-  first, so Godot knows the class.
-
-## Test scenes and the hero's routine
-
-The scenes in `scenes/tests/` reuse `main.tscn` and turn off the hero's
-daily routine (`HeroRoutine.disable_all`), so the hero stays where the scene
-puts them and no card covers the shot.
+The game is early in development, with one street to explore so far.

@@ -229,7 +229,7 @@ Data-driven and unit-tested, without real content yet.
   ```
   tools/check.sh
   ```
-  It imports, runs the unit tests and the scene tests (`tests/scenes/`), and runs the main scene headless as a smoke test; the pre-commit hook runs it too. The README lists the other commands and the tool versions. The tests that check refused choices print errors on purpose.
+  It imports, runs the unit tests and the scene tests (`tests/scenes/`), and runs the main scene headless as a smoke test; the pre-commit hook runs it too. [development.md](development.md) lists the other commands and the tool versions. The tests that check refused choices print errors on purpose.
 
 ## Phase 3: Vertical slice (Shopping Street & Transit Hub)
 
