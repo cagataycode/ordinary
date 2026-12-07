@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Runs tools/check.sh before every commit. Turned on per clone with:
+#   git config core.hooksPath .githooks
+# Skip once with: git commit --no-verify
+exec "$(git rev-parse --show-toplevel)/tools/check.sh"

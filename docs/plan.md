@@ -222,9 +222,9 @@ Data-driven and unit-tested, without real content yet.
 - [ ] **Debug overlay**, essential since everything is hidden. It shows area warmth, the color map, and each story's state, strain and next situation, with commands to advance the day and set state or strain. So far: the day and time, and buttons to jump an hour or sleep; a "Color everywhere" slider; and "Spread here", which puts a patch at the hero's feet at once and grows it through the three sizes when pressed again in the same spot.
 - [ ] **Tests** for the story rules, warmth math, ending check and leveling. The runner and the tests for the clock, story data, story rules and warmth math are in `tests/`:
   ```
-  godot --headless --path . -s res://tests/run_tests.gd [-- clock]
+  tools/check.sh
   ```
-  After adding a script with a new `class_name`, run `godot --headless --path . --import` once first (or open the editor), so Godot knows the new class. The tests that check refused choices print errors on purpose.
+  It imports, runs the unit tests and the scene tests (`tests/scenes/`), and runs the main scene headless as a smoke test; the pre-commit hook runs it too. The README lists the other commands and the tool versions. The tests that check refused choices print errors on purpose.
 
 ## Phase 3: Vertical slice (Shopping Street & Transit Hub)
 

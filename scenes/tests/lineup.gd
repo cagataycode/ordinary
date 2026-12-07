@@ -16,6 +16,10 @@ extends Node3D
 @export var turn := PI
 
 
+func _enter_tree() -> void:
+	HeroRoutine.disable_all(self)
+
+
 func _ready() -> void:
 	for player in find_children("*", "Player", true, false):
 		player.get_node("Model").visible = false

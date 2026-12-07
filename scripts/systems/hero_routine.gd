@@ -18,6 +18,9 @@ extends CanvasLayer
 ## time over the hero's head instead of a clip.
 
 @export var player: Player
+## Off in the test scenes that reuse main.tscn (scenes/tests/), so the hero
+## stays where the scene puts them and no card covers the shot.
+@export var enabled := true
 
 const HOME := &"home"
 const HALT := &"halt"
@@ -44,6 +47,11 @@ var _busy := false  # A card is up.
 func _ready() -> void:
 	layer = 20
 	_build_ui()
+	if not enabled:
+		_card.visible = false
+		set_process(false)
+		set_process_input(false)
+		return
 	Clock.minute_passed.connect(_on_minute)
 	Clock.jumped.connect(func(_from: int, _to: int) -> void: _glance())
 	Clock.day_started.connect(func(day: int) -> void: _wake.call_deferred(day))
@@ -64,6 +72,13 @@ func go_home() -> void:
 		_on_arrived()
 		return
 	player.move_to(home.global_position)
+
+
+## Turns off every routine under `root` before it enters the tree.
+static func disable_all(root: Node) -> void:
+	for node in root.find_children("*", "", true, false):
+		if node is HeroRoutine:
+			node.enabled = false
 
 
 func is_busy() -> bool:

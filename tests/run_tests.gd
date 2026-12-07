@@ -2,7 +2,7 @@ extends SceneTree
 ## Runs every method named test_* in every tests/**/test_*.gd script, prints
 ## what failed, and quits with 1 if anything did. An optional word after --
 ## runs only the scripts whose file name contains it.
-##   godot --headless --path . -s res://tests/run_tests.gd [-- clock]
+##   tools/godot.sh --headless --path . -s res://tests/run_tests.gd [-- clock]
 
 const ROOT := "res://tests"
 

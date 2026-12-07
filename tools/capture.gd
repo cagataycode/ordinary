@@ -3,7 +3,7 @@ extends SceneTree
 ## checked without playing. Opens a window for a few seconds.
 ##
 ## Usage, from the project folder:
-##   godot --path . -s res://tools/capture.gd -- [options]
+##   tools/godot.sh --path . -s res://tools/capture.gd -- [options]
 ##
 ## Options:
 ##   --out <folder>      Where to save PNGs (default: user://captures).
@@ -15,6 +15,10 @@ extends SceneTree
 ##   --spread <patches>  Patches of color, "x,z,radius" separated by ";", e.g.
 ##                       "1.5,1.5,6;10,1.5,20". Saves one shot.
 ##   --zoom <index>      Camera zoom level for --color and --spread shots (default 0).
+##                       On its own, saves one shot, "zoom<index>", at that level.
+##   --set <list>        Properties to set on the scene's root before it enters
+##                       the tree, "name=value" separated by ";", values parsed
+##                       with str_to_var, e.g. "turn=2.356".
 ##   --hide <names>      Comma-separated node names under the scene root to hide,
 ##                       e.g. Player,ClickMarker for clean backdrop frames.
 ##   --at <x,z>          Move the Player there first, so the camera frames it.
@@ -38,6 +42,10 @@ func _run() -> void:
 		quit(1)
 		return
 	var scene := packed.instantiate()
+	for pair in (args.get("set", "") as String).split(";", false):
+		var parts := pair.split("=", true, 1)
+		if parts.size() == 2:
+			scene.set(parts[0].strip_edges(), str_to_var(parts[1]))
 	root.add_child(scene)
 	if args.has("at"):
 		var xz := (args["at"] as String).split_floats(",")
@@ -69,6 +77,10 @@ func _run() -> void:
 			await _save(out_dir, "color_%.2f" % value.to_float())
 	elif rig == null:
 		await _save(out_dir, "scene")
+	elif args.has("zoom"):
+		rig.set_zoom(int(args["zoom"]))
+		await create_timer(SETTLE_SECONDS).timeout
+		await _save(out_dir, "zoom%d" % int(args["zoom"]))
 	else:
 		for turn in 2:
 			for zoom in rig.zoom_levels.size():

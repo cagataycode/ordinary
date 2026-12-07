@@ -22,3 +22,6 @@ art/library/kenney-mini-characters/pack/Models/OBJ format/
 *.tmp
 .DS_Store
 Thumbs.db
+
+# Local renders from tools/renders.sh
+build/
