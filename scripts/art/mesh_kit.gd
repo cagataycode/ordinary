@@ -67,6 +67,11 @@ func box(a: Vector3, b: Vector3, mat: String, skip: Array = [], faces: Dictionar
 		poly(sides[side], m, FILL if fill else [])
 
 
+## The material names used so far, e.g. to make runtime ones for (signs).
+func material_names() -> Array:
+	return _surfaces.keys()
+
+
 func is_empty() -> bool:
 	return _surfaces.is_empty()
 

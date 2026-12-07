@@ -43,6 +43,9 @@ const FONT := {
 	"'": ["..#..", "..#..", ".....", ".....", ".....", ".....", "....."],
 	"-": [".....", ".....", ".....", "#####", ".....", ".....", "....."],
 	".": [".....", ".....", ".....", ".....", ".....", ".....", "..#.."],
+	"£": ["..##.", ".#..#", ".#...", "###..", ".#...", ".#..#", "#####"],
+	"/": ["....#", "...#.", "...#.", "..#..", ".#...", ".#...", "#...."],
+	":": [".....", "..#..", ".....", ".....", ".....", "..#..", "....."],
 }
 const TPM := 48
 const SCALE := 2
@@ -50,7 +53,8 @@ const SCALE := 2
 
 ## Returns {"albedo": Texture2D, "emission": Texture2D or null}. Lit signs glow
 ## only where the letters are.
-static func paint(text: String, width_m: float, height_m: float, board: Color, letter: Color, lit: bool) -> Dictionary:
+## `scale` 1 gives small print (7 texels tall), for labels and price lists.
+static func paint(text: String, width_m: float, height_m: float, board: Color, letter: Color, lit: bool, scale := SCALE) -> Dictionary:
 	var w := maxi(8, roundi(width_m * TPM))
 	var h := maxi(8, roundi(height_m * TPM))
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
@@ -62,20 +66,20 @@ static func paint(text: String, width_m: float, height_m: float, board: Color, l
 		mask = Image.create(w, h, false, Image.FORMAT_RGBA8)
 		mask.fill(Color.BLACK)
 	text = text.to_upper()
-	var tw := text.length() * 6 * SCALE - SCALE
+	var tw := text.length() * 6 * scale - scale
 	var x := (w - tw) / 2
-	var y := (h - 7 * SCALE) / 2
+	var y := (h - 7 * scale) / 2
 	for ch in text:
 		var glyph: Array = FONT.get(ch, [])
 		for gy in glyph.size():
 			var row: String = glyph[gy]
 			for gx in row.length():
 				if row[gx] == "#":
-					var r := Rect2i(x + gx * SCALE, y + gy * SCALE, SCALE, SCALE)
+					var r := Rect2i(x + gx * scale, y + gy * scale, scale, scale)
 					img.fill_rect(r, letter)
 					if mask:
 						mask.fill_rect(r, letter)
-		x += 6 * SCALE
+		x += 6 * scale
 	return {
 		"albedo": ImageTexture.create_from_image(img),
 		"emission": ImageTexture.create_from_image(mask) if mask else null,

@@ -8,10 +8,13 @@
 [ext_resource type="Script" path="res://scripts/area/place.gd" id="6_place"]
 [ext_resource type="PackedScene" path="res://scenes/characters/older.tscn" id="7_older"]
 [ext_resource type="Script" path="res://scripts/story/situation_spot.gd" id="8_spot"]
+[ext_resource type="Script" path="res://scripts/art/room.gd" id="9_room"]
+[ext_resource type="Script" path="res://scripts/art/fitting.gd" id="10_fitting"]
 
 [sub_resource type="NavigationMesh" id="NavigationMesh_street"]
 agent_height = 1.5
-agent_radius = 0.5
+agent_radius = 0.4
+cell_size = 0.1
 cell_height = 0.1
 agent_max_climb = 0.2
 geometry_parsed_geometry_type = 1
@@ -102,6 +105,218 @@ door_offset = 0.5
 roof = 1
 chimneys = 0
 variation_seed = 2
+interior = true
+
+[node name="Room" type="Node3D" parent="Area/Laundrette"]
+script = ExtResource("9_room")
+
+[node name="Machine1" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.15, 0, -6)
+script = ExtResource("10_fitting")
+kind = 0
+label = "1"
+
+[node name="Machine2" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.87, 0, -6)
+script = ExtResource("10_fitting")
+kind = 0
+label = "2"
+
+[node name="Machine3" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.59, 0, -6)
+script = ExtResource("10_fitting")
+kind = 0
+label = "3"
+
+[node name="Machine4" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.31, 0, -6)
+script = ExtResource("10_fitting")
+kind = 0
+variant = 1
+label = "4"
+
+[node name="Machine5" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.03, 0, -6)
+script = ExtResource("10_fitting")
+kind = 0
+label = "5"
+
+[node name="Machine6" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.75, 0, -6)
+script = ExtResource("10_fitting")
+kind = 0
+label = "6"
+
+[node name="WashPrices" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 1.42, -6)
+script = ExtResource("10_fitting")
+kind = 16
+variant = 1
+label = "WASH £4.50"
+collision = false
+
+[node name="Overload" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 1.86, -6)
+script = ExtResource("10_fitting")
+kind = 16
+label = "DO NOT OVERLOAD"
+collision = false
+
+[node name="ServiceWashes" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.1, 0, -6)
+script = ExtResource("10_fitting")
+kind = 12
+
+[node name="ServiceSign" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.1, 2.1, -6)
+script = ExtResource("10_fitting")
+kind = 16
+variant = 2
+label = "SERVICE WASHES"
+collision = false
+
+[node name="Counter" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.1, 0, -5.15)
+script = ExtResource("10_fitting")
+kind = 3
+
+[node name="Radio" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.55, 0.97, -5.05)
+script = ExtResource("10_fitting")
+kind = 5
+collision = false
+
+[node name="Dryers1" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -5.2)
+script = ExtResource("10_fitting")
+kind = 1
+label = "7"
+
+[node name="Dryers2" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -4.4)
+script = ExtResource("10_fitting")
+kind = 1
+label = "9"
+
+[node name="Dryers3" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -3.6)
+script = ExtResource("10_fitting")
+kind = 1
+variant = 1
+label = "11"
+
+[node name="Dryers4" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -2.8)
+script = ExtResource("10_fitting")
+kind = 1
+label = "13"
+
+[node name="DryPrices" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.61, 2.35, -4.0)
+script = ExtResource("10_fitting")
+kind = 16
+variant = 1
+label = "DRY 20P"
+collision = false
+
+[node name="Change" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0.95, -2.12)
+script = ExtResource("10_fitting")
+kind = 11
+collision = false
+
+[node name="Soap" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -1.5)
+script = ExtResource("10_fitting")
+kind = 10
+
+[node name="LastWash" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 2.0, -1.5)
+script = ExtResource("10_fitting")
+kind = 16
+label = "LAST WASH 1AM"
+collision = false
+
+[node name="Bench" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.9, 0, -3.9)
+script = ExtResource("10_fitting")
+kind = 2
+
+[node name="Seat" type="Marker3D" parent="Area/Laundrette/Room/Bench" groups=["seats"]]
+position = Vector3(0, 0, 0.25)
+
+[node name="FoldingTable" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, 0, -3.8)
+script = ExtResource("10_fitting")
+kind = 9
+variant = 1
+
+[node name="Trolley1" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0, -3.7)
+script = ExtResource("10_fitting")
+kind = 13
+variant = 1
+
+[node name="Trolley2" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 6.9, 0, -3.3)
+script = ExtResource("10_fitting")
+kind = 13
+
+[node name="NoticeBoard" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 7, 1.15, -2.2)
+script = ExtResource("10_fitting")
+kind = 7
+collision = false
+
+[node name="Clock" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 7, 2.05, -3.4)
+script = ExtResource("10_fitting")
+kind = 15
+collision = false
+
+[node name="WindowSeats" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 4.9, 0, -0.5)
+script = ExtResource("10_fitting")
+kind = 14
+
+[node name="AttendantChair" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 0, -1.6)
+script = ExtResource("10_fitting")
+kind = 4
+
+[node name="Basket" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.7, 0, -1.7)
+script = ExtResource("10_fitting")
+kind = 8
+variant = 1
+
+[node name="Plant" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.45, 0, -0.9)
+script = ExtResource("10_fitting")
+kind = 18
+
+[node name="Bin" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.3, 0, -0.55)
+script = ExtResource("10_fitting")
+kind = 17
+
+[node name="Tube1" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 3, -1.6)
+script = ExtResource("10_fitting")
+kind = 6
+collision = false
+
+[node name="Tube2" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 3, -3.4)
+script = ExtResource("10_fitting")
+kind = 6
+collision = false
+
+[node name="Tube3" type="Node3D" parent="Area/Laundrette/Room"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 3, -5.0)
+script = ExtResource("10_fitting")
+kind = 6
+collision = false
 
 [node name="ClosedShop" type="Node3D" parent="Area"]
 position = Vector3(7, 0, 0)
@@ -164,12 +379,14 @@ id = &"halt"
 position = Vector3(-6.4, 0, 0.9)
 
 [node name="Winston" parent="." instance=ExtResource("7_older")]
-position = Vector3(2.4, 0, 0.7)
+position = Vector3(3, 0, -1.3)
 story_id = &"winston"
 
-[node name="WinstonSpot" type="Node3D" parent="." node_paths=PackedStringArray("resident", "seat")]
-position = Vector3(2.4, 0, 0.7)
+[node name="WinstonSpot" type="Node3D" parent="." node_paths=PackedStringArray("resident", "seat", "cue_source", "room")]
+position = Vector3(3, 0, -1.3)
 script = ExtResource("8_spot")
 story_id = &"winston"
 resident = NodePath("../Winston")
-seat = NodePath("../BenchSeat")
+seat = NodePath("../Area/Laundrette/Room/Bench/Seat")
+cue_source = NodePath("../Area/Laundrette/Room/Radio")
+room = NodePath("../Area/Laundrette/Room")

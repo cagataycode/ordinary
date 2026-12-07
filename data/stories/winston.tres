@@ -26,7 +26,8 @@ outro_piece = &"shirt"
 [sub_resource type="Resource" id="Resource_jmen5"]
 script = ExtResource("3_7b10a")
 behavior = &"talking_alone"
-caption = "A radio and an old man's voice, through the laundrette door"
+line = "…and mind the step, love."
+caption = "A radio, through the laundrette door"
 
 [sub_resource type="Resource" id="Resource_tbxhq"]
 script = ExtResource("2_mtppa")

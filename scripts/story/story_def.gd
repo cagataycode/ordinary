@@ -62,8 +62,10 @@ func problems() -> PackedStringArray:
 		found.append("no place for its color to spread from")
 	if avoided_place.is_empty():
 		found.append("no avoided place")
-	if not cue or cue.behavior.is_empty() or cue.caption.is_empty():
-		found.append("no cue, or a cue without a behavior and a caption")
+	if not cue or cue.behavior.is_empty() or (cue.line.is_empty() and cue.caption.is_empty()):
+		found.append("no cue, or a cue without a behavior and a line or a caption")
+	elif Conversation.pages(cue.line).size() > 1:
+		found.append("the cue's line doesn't fit one bubble")
 	if routine.is_empty():
 		found.append("no routine")
 	for r in routine:

@@ -118,6 +118,15 @@ func gesture(clip: StringName, done := Callable()) -> void:
 	_gesture_done = done
 
 
+func has_clip(clip: StringName) -> bool:
+	return _player != null and _player.has_animation(clip)
+
+
+## The clip playing now.
+func clip() -> StringName:
+	return _player.current_animation if _player else &""
+
+
 func is_gesturing() -> bool:
 	return _gesture_left > 0.0
 
