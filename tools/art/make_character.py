@@ -163,16 +163,16 @@ JOINTS = {
     "neck": (0.0, 0.005, 1.37),
     "skull": (0.0, 0.0, 1.45),
     "crown": (0.0, 0.0, 1.66),
-    "sternum.L": (0.03, 0.0, 1.33),
-    "shoulder.L": (0.175, 0.01, 1.33),
-    "elbow.L": (0.2, 0.03, 1.07),
-    "wrist.L": (0.21, 0.0, 0.83),
-    "fingers.L": (0.215, -0.01, 0.735),
-    "hip.L": (0.09, 0.0, 0.88),
-    "knee.L": (0.095, -0.01, 0.48),
-    "ankle.L": (0.1, 0.02, 0.085),
-    "ball.L": (0.103, -0.075, 0.03),
-    "toe.L": (0.105, -0.13, 0.025),
+    "sternum.L": (0.03, -0.07, 1.33),
+    "shoulder.L": (0.192, -0.03, 1.33),
+    "elbow.L": (0.222, -0.01, 1.07),
+    "wrist.L": (0.234, -0.035, 0.83),
+    "fingers.L": (0.24, -0.045, 0.735),
+    "hip.L": (0.1, 0.0, 0.88),
+    "knee.L": (0.106, -0.01, 0.48),
+    "ankle.L": (0.11, 0.02, 0.085),
+    "ball.L": (0.113, -0.075, 0.03),
+    "toe.L": (0.115, -0.13, 0.025),
 }
 
 SIDES = ("L", "R")
@@ -440,30 +440,30 @@ def build_body(look, palette, bone_names):
         u = ramp(co.z, 1.22, 1.32)
         w = {"hips": 1.0 - s, "spine": s * (1.0 - c), "chest": s * c * (1.0 - u), "upper_chest": s * c * u}
         side = "L" if co.x > 0 else "R"
-        k = 0.6 * ramp(abs(co.x), 0.11, 0.17) * ramp(co.z, 1.25, 1.32)
+        k = 0.6 * ramp(abs(co.x), 0.12, 0.19) * ramp(co.z, 1.25, 1.32)
         if k > 0.0:
             w["chest"] *= 1.0 - k
             w["upper_chest"] *= 1.0 - k
             w[f"clavicle.{side}"] = k
-        k = 0.45 * ramp(0.86 - co.z, 0.0, 0.10) * ramp(abs(co.x), 0.0, 0.09)
+        k = 0.45 * ramp(0.86 - co.z, 0.0, 0.10) * ramp(abs(co.x), 0.0, 0.10)
         if k > 0.0:
             w["hips"] *= 1.0 - k
             w[f"thigh.{side}"] = k
         return w
 
     coat = [  # z, half width, half depth, forward offset
-        (0.74, 0.170, 0.125, 0.005),
-        (0.86, 0.165, 0.115, 0.0),
-        (1.00, 0.155, 0.105, 0.0),
-        (1.16, 0.170, 0.115, 0.008),
-        (1.28, 0.185, 0.105, 0.004),
-        (1.345, 0.165, 0.090, 0.0),
-        (1.385, 0.075, 0.065, -0.005),
+        (0.74, 0.192, 0.138, 0.005),
+        (0.86, 0.186, 0.128, 0.0),
+        (1.00, 0.176, 0.120, 0.0),
+        (1.16, 0.192, 0.130, 0.008),
+        (1.28, 0.206, 0.118, 0.004),
+        (1.345, 0.184, 0.100, 0.0),
+        (1.385, 0.084, 0.072, -0.005),
     ]
     b.loft([(Vector((0, -fwd, z)), X, F, rx, ry) for z, rx, ry, fwd in coat], 10, look["coat"], coat_weights)
 
     # Head, neck, hair and face.
-    b.limb(Vector((0, 0.005, 1.34)), Vector((0, 0.0, 1.47)), [(0, 0.048, 0.05), (1, 0.045, 0.047)], 8, look["skin"], {"neck": 1.0})
+    b.limb(Vector((0, 0.005, 1.34)), Vector((0, 0.0, 1.47)), [(0, 0.054, 0.055), (1, 0.05, 0.052)], 8, look["skin"], {"neck": 1.0})
     head_c = Vector((0, -0.008, 1.545))
     b.ellipsoid(head_c, 0.088, 0.100, 0.118, (-75, -45, -15, 15, 45, 75), 8, look["skin"], {"head": 1.0})
     hair_verts, hair_faces = b.ellipsoid(head_c + Vector((0, 0.008, 0.008)), 0.097, 0.110, 0.124, (-80, -55, -30, -5, 20, 45, 70, 85), 10, look["hair"], {"head": 1.0})
@@ -491,20 +491,20 @@ def build_body(look, palette, bone_names):
         # Sleeves, starting inside the coat's shoulder.
         # A small first ring rounds the top into a shoulder.
         top = shoulder + Vector((-0.015 * sx, 0, 0.035))
-        b.limb(top, elbow, [(0, 0.030, 0.036), (0.1, 0.056, 0.060), (0.5, 0.055, 0.058), (1, 0.050, 0.052)], 6, look["coat"], {f"upper_arm.{s}": 1.0})
+        b.limb(top, elbow, [(0, 0.036, 0.042), (0.1, 0.068, 0.072), (0.5, 0.066, 0.069), (1, 0.060, 0.062)], 6, look["coat"], {f"upper_arm.{s}": 1.0})
         down = (wrist - elbow).normalized()
-        b.limb(elbow - down * 0.03, wrist, [(0, 0.050, 0.052), (0.85, 0.044, 0.046), (0.9, 0.049, 0.051), (1, 0.047, 0.049)], 6, look["coat"], {f"forearm.{s}": 1.0})
+        b.limb(elbow - down * 0.03, wrist, [(0, 0.060, 0.062), (0.85, 0.053, 0.055), (0.9, 0.058, 0.060), (1, 0.056, 0.058)], 6, look["coat"], {f"forearm.{s}": 1.0})
         # Hands: flat side to the thigh.
-        b.limb(wrist + down * 0.01, fingers, [(0, 0.022, 0.032), (0.5, 0.024, 0.038), (1, 0.018, 0.028)], 6, look["skin"], {f"hand.{s}": 1.0})
+        b.limb(wrist + down * 0.01, fingers, [(0, 0.025, 0.036), (0.5, 0.027, 0.042), (1, 0.021, 0.032)], 6, look["skin"], {f"hand.{s}": 1.0})
         # Trousers.
-        b.limb(hip + UP * 0.03, knee, [(0, 0.068, 0.076), (0.5, 0.066, 0.070), (1, 0.057, 0.059)], 6, look["trousers"], {f"thigh.{s}": 1.0})
-        b.limb(knee + UP * 0.03, ankle + UP * 0.02, [(0, 0.058, 0.060), (0.8, 0.050, 0.050), (1, 0.053, 0.055)], 6, look["trousers"], {f"shin.{s}": 1.0})
+        b.limb(hip + UP * 0.03, knee, [(0, 0.081, 0.090), (0.5, 0.078, 0.083), (1, 0.067, 0.069)], 6, look["trousers"], {f"thigh.{s}": 1.0})
+        b.limb(knee + UP * 0.03, ankle + UP * 0.02, [(0, 0.068, 0.070), (0.8, 0.059, 0.059), (1, 0.062, 0.064)], 6, look["trousers"], {f"shin.{s}": 1.0})
         # Shoes: sections from heel to toe, side by up.
         shoe = [  # forward offset from the ankle, height, half width, half height
-            (-0.065, 0.045, 0.038, 0.045),
-            (-0.000, 0.060, 0.046, 0.060),
-            (0.080, 0.040, 0.048, 0.040),
-            (0.150, 0.028, 0.040, 0.028),
+            (-0.065, 0.045, 0.042, 0.045),
+            (-0.000, 0.060, 0.051, 0.060),
+            (0.080, 0.040, 0.053, 0.040),
+            (0.150, 0.028, 0.044, 0.028),
         ]
         # The front of the shoe bends with the toes.
         ball = ref_joint(f"ball.{s}")
