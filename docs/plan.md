@@ -247,6 +247,6 @@ The slice is one of four areas, so it's a quarter of the game's required stories
 
 1. ~~Baseline commit.~~ Done.
 2. ~~Decide movement and the dialogue tool.~~ Done: [movement](#movement), [dialogue tool](#dialogue-tool).
-3. Winston as data: `data/stories/winston.tres`, from [the stories doc](stories/shopping-street-and-transit-hub.md#winston-clarke-73-the-laundrette), passing `StoryDef.problems()`. First, `SituationDef` gets its [voice](design.md#the-traits-voices) fields, so his file isn't reworked straight after.
+3. ~~Winston as data.~~ Done: `data/stories/winston.tres` passes `StoryDef.problems()`, and `SituationDef` has its three optional voice lines (Winston's aren't written yet).
 4. Winston's first situation, "Number four", playable from start to finish: hero movement, the situation in the world, and `Conversation` with its bubbles and options. Sleeping moves the story on and the color spreads around the laundrette.
 5. The hero routine, so the day has its shape around it.

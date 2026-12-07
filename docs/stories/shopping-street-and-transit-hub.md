@@ -8,6 +8,7 @@ Last updated: 2026-12-06. The vertical slice. Goes with [kilnside-stories.md](..
 - **Warm** and **cool** are the tone the next situation opens with. The **strained opening** replaces the normal one after [strain](../design.md#strain) and closes the trait's approach. "Be there" never closes.
 - A situation only plays in its window. Outside it, the person is just on their routine.
 - The **length** is how far the clock jumps when the situation ends ([Days and time](../design.md#days-and-time)).
+- **Voices** are the hero's traits speaking in their head, one line each at most, heard only by a hero who has used that trait. They read the moment and may be wrong; they never name an option or say what someone's burden is.
 - The lines count toward the [content budget](../design.md#content-budget): about 15 resident lines per situation and 5 per contribution scene. Each story ends with its count.
 
 **The area at a glance:**
@@ -63,6 +64,11 @@ The one link inside the area: Gary asks Fiona for a table (his situation 3). If 
 
 **Strained opening:** the door shuts first time. **Winston:** "Evening." He stays in his chair, and turns the radio up.
 
+**Voices** ([the traits' voices](../design.md#the-traits-voices)), before the choice:
+- **Reason:** "Did. Does. He changed it twice in one breath."
+- **Spirit:** "He came over before you asked. Let him stay."
+- **Appetite:** "Forty minutes on a bench. Your legs are already itching to go."
+
 **The next morning:** at seven, handing over to the day attendant, he lifts a hand to the hero. From now on he stands in the doorway at night instead of sitting.
 
 ### 2. Face it: "Visiting's till eight"
@@ -91,6 +97,11 @@ The one link inside the area: Gary asks Fiona for a table (his situation 3). If 
 
 **Strained opening:** the bag is under the counter, and the visiting card is in the bin. **Winston:** "Evening."
 
+**Voices** ([the traits' voices](../design.md#the-traits-voices)), before the choice:
+- **Reason:** "He's wound that cord round his fingers three times now."
+- **Spirit:** "Five minutes' walk. Five minutes is a long way, alone."
+- **Appetite:** "Take the bag. You'd be there and back before eight."
+
 **The next evening:** a card in the laundrette door, in capitals: "BACK AT 8. VISITING." His walk home goes down Chapel Street now, past the home.
 
 ### 3. Turn outward: "We're not a hotel"
@@ -117,6 +128,11 @@ The one link inside the area: Gary asks Fiona for a table (his situation 3). If 
 
 **Strained opening:** the bench is empty and the door is shut. Winston sweeps where the young man was. **Winston:** "Kids."
 
+**Voices** ([the traits' voices](../design.md#the-traits-voices)), before the choice:
+- **Reason:** "He's holding the broom, but he hasn't swept once."
+- **Spirit:** "The room's warm. Somebody else might need it tonight."
+- **Appetite:** "A sign in the window, a kettle on. Tell him. You can see it all."
+
 ### Contribution: "Kettle's on"
 
 The next night from 18:00. It plays if the hero is in or near the laundrette; otherwise the change is simply there.
@@ -133,7 +149,7 @@ Winston is up a stepladder with a new neon tube. It lights, and stays lit. Below
 - his part in the square's music: whistling, the request show's tune;
 - his piece of the hero in the outro: the shirt.
 
-**Lines:** about 10, 12, 8 and 4 for the contribution: **34**, plus 12 hero options.
+**Lines:** about 10, 12, 8 and 4 for the contribution: **34**, plus 12 hero options and 9 voice lines.
 
 ---
 

@@ -17,6 +17,9 @@ const WRONG_ANSWERS_BY_STEP := [
 	[WrongAnswer.ADVICE],
 ]
 
+## A voice line fits in what a speech bubble holds: three lines of about 28.
+const VOICE_MAX_CHARS := 84
+
 @export var title: String
 @export var place: StringName
 ## When it can play: usually one window, sometimes a weekday and a weekend one.
@@ -34,6 +37,15 @@ const WRONG_ANSWERS_BY_STEP := [
 @export var cool_opening: PackedStringArray
 ## After strain. It also closes the trait's approach.
 @export var strained_opening: PackedStringArray
+
+@export_group("Voices")
+## The traits' voices in the hero's head (docs/design.md#the-traits-voices):
+## at most one line each, shared by all three openings, spoken before the
+## choice. Plain text; the screen adds the trait's name. Empty: that trait
+## stays quiet here. One field per trait keeps the budget of three.
+@export var voice_reason: String
+@export var voice_spirit: String
+@export var voice_appetite: String
 
 
 func is_open_at(day: int, minute: int) -> bool:
@@ -62,6 +74,16 @@ func opening_for(tone: Tone) -> PackedStringArray:
 	return opening
 
 
+## The line a trait's voice may say here, or "".
+func voice(trait_lean: StoryDef.Lean) -> String:
+	match trait_lean:
+		StoryDef.Lean.REASON:
+			return voice_reason
+		StoryDef.Lean.SPIRIT:
+			return voice_spirit
+	return voice_appetite
+
+
 ## Lines spoken by residents, the budget's unit: every line that isn't a
 ## stage direction, across openings and options.
 func resident_line_count() -> int:
@@ -85,6 +107,11 @@ func problems(step: int) -> PackedStringArray:
 		found.append("no opening")
 	if strained_opening.is_empty():
 		found.append("no strained opening")
+	for lean in StoryDef.Lean.values():
+		var line := voice(lean)
+		if line.length() > VOICE_MAX_CHARS:
+			found.append("%s voice is %d characters, wants %d at most" % [
+					StoryDef.Lean.keys()[lean], line.length(), VOICE_MAX_CHARS])
 	if step >= 0 and step < WRONG_ANSWERS_BY_STEP.size() and wrong_answer not in WRONG_ANSWERS_BY_STEP[step]:
 		found.append("%s doesn't fit step %d" % [WrongAnswer.keys()[wrong_answer], step + 1])
 	for kind in SituationOption.Kind.values():

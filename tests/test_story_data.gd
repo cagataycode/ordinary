@@ -107,6 +107,20 @@ func test_openings_and_line_counts() -> void:
 	check_eq(sit.opening_for(SituationDef.Tone.STRAINED), PackedStringArray(["resident: Strained."]), "strained")
 
 
+func test_voices_are_optional_and_short() -> void:
+	var s := Fixture.make()
+	var sit := s.situations[0]
+	check_eq(sit.voice(StoryDef.Lean.SPIRIT), "", "quiet by default")
+	sit.voice_spirit = "Stay a minute."
+	check_eq(sit.voice(StoryDef.Lean.SPIRIT), "Stay a minute.", "spirit")
+	check_eq(sit.voice(StoryDef.Lean.REASON), "", "reason stays quiet")
+	check_eq(sit.resident_line_count(), 6, "voices aren't resident lines")
+	check_eq(s.problems(), PackedStringArray(), "fits")
+	sit.voice_reason = "x".repeat(SituationDef.VOICE_MAX_CHARS + 1)
+	check_eq(s.problems(), PackedStringArray(
+			["situation 1: REASON voice is 85 characters, wants 84 at most"]), "too long")
+
+
 func test_the_routine_says_where_they_are() -> void:
 	var s := Fixture.make()
 	check_eq(s.where_at(5, GameTime.parse("1:00")).place, &"shop", "Saturday night")

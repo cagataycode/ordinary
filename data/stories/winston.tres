@@ -1,0 +1,215 @@
+[gd_resource type="Resource" script_class="StoryDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/contribution_def.gd" id="1_6y801"]
+[ext_resource type="Script" path="res://scripts/story/time_window.gd" id="2_mtppa"]
+[ext_resource type="Script" path="res://scripts/story/story_cue.gd" id="3_7b10a"]
+[ext_resource type="Script" path="res://scripts/story/routine_entry.gd" id="4_kikg1"]
+[ext_resource type="Script" path="res://scripts/story/story_def.gd" id="5_xrnlt"]
+[ext_resource type="Script" path="res://scripts/story/situation_def.gd" id="6_aok3c"]
+[ext_resource type="Script" path="res://scripts/story/situation_option.gd" id="7_iwvun"]
+
+[sub_resource type="Resource" id="Resource_2qarx"]
+script = ExtResource("2_mtppa")
+start = "18:00"
+
+[sub_resource type="Resource" id="Resource_yt1do"]
+script = ExtResource("1_6y801")
+title = "Kettle's on"
+place = &"laundrette"
+window = SubResource("Resource_2qarx")
+lines = PackedStringArray("(Winston is up a stepladder with a new neon tube. It lights, and stays lit. Below him: a folding table, a kettle, odd mugs, and a sign in the window: \"WARM SPACE. KETTLE\'S ON. NO WASH NEEDED.\" Two people sit with no washing.)", "winston: Steady as you like.", "(To someone hovering at the door.)", "winston: No, you don\'t need a load on. Sit down.", "(To the hero.)", "winston: Lorna\'s got the radio. I\'ve got this lot.")
+cool_lines = PackedStringArray("(Winston is up a stepladder with a new neon tube. It lights, and stays lit. The sign and the chairs are there, but nobody\'s in yet.)", "winston: Steady as you like.")
+prop = &"warm_space"
+chord_part = &"whistling"
+outro_piece = &"shirt"
+
+[sub_resource type="Resource" id="Resource_jmen5"]
+script = ExtResource("3_7b10a")
+behavior = &"talking_alone"
+caption = "A radio and an old man's voice, through the laundrette door"
+
+[sub_resource type="Resource" id="Resource_tbxhq"]
+script = ExtResource("2_mtppa")
+start = "18:00"
+
+[sub_resource type="Resource" id="Resource_lq72y"]
+script = ExtResource("4_kikg1")
+window = SubResource("Resource_tbxhq")
+place = &"laundrette"
+activity = &"folding"
+
+[sub_resource type="Resource" id="Resource_d11ms"]
+script = ExtResource("2_mtppa")
+end = "7:00"
+
+[sub_resource type="Resource" id="Resource_71jlv"]
+script = ExtResource("4_kikg1")
+window = SubResource("Resource_d11ms")
+place = &"laundrette"
+activity = &"folding"
+
+[sub_resource type="Resource" id="Resource_0b1ys"]
+script = ExtResource("2_mtppa")
+start = "7:00"
+end = "7:20"
+
+[sub_resource type="Resource" id="Resource_70j7q"]
+script = ExtResource("4_kikg1")
+window = SubResource("Resource_0b1ys")
+place = &"cross_lane"
+activity = &"walk_home"
+
+[sub_resource type="Resource" id="Resource_hsaab"]
+script = ExtResource("2_mtppa")
+start = "7:20"
+end = "18:00"
+
+[sub_resource type="Resource" id="Resource_7qra5"]
+script = ExtResource("4_kikg1")
+window = SubResource("Resource_hsaab")
+place = &"winston_home"
+activity = &"sleep"
+
+[sub_resource type="Resource" id="Resource_dcaim"]
+script = ExtResource("7_iwvun")
+hero_act = &"sit"
+lines = PackedStringArray("winston: Forty-one years on the market, us. Sweets. She did the talking, I did the lifting.", "(The buzzer.)", "winston: That\'s you. Same time next week, I\'d think.")
+
+[sub_resource type="Resource" id="Resource_prt6s"]
+script = ExtResource("7_iwvun")
+kind = 1
+label = "Thanks for the company."
+lines = PackedStringArray("(He stops folding.)", "winston: My mother took in washing. I\'d sit on her counter pairing socks, and she\'d say, what would I do without you.", "winston: Funny, what you remember.")
+
+[sub_resource type="Resource" id="Resource_qimje"]
+script = ExtResource("7_iwvun")
+kind = 2
+label = "That must be so hard for you."
+lines = PackedStringArray("winston: Oh, don\'t you worry about me.", "(He goes back to the dryers, his back to the hero.)")
+outcome = 1
+
+[sub_resource type="Resource" id="Resource_ufkcu"]
+script = ExtResource("7_iwvun")
+kind = 3
+lines = PackedStringArray("(The hero takes the washing out early.)", "winston: Right you are.", "(He keeps talking after the door shuts.)")
+outcome = 2
+
+[sub_resource type="Resource" id="Resource_tadm5"]
+script = ExtResource("2_mtppa")
+start = "18:00"
+end = "2:00"
+
+[sub_resource type="Resource" id="Resource_el12q"]
+script = ExtResource("6_aok3c")
+title = "Number four"
+voice_reason = "Did. Does. He changed it twice in one breath."
+voice_spirit = "He came over before you asked. Let him stay."
+voice_appetite = "Forty minutes on a bench. Your legs are already itching to go."
+place = &"laundrette"
+windows = Array[ExtResource("2_mtppa")]([SubResource("Resource_tadm5")])
+length_minutes = 60
+is_space = true
+options = Array[ExtResource("7_iwvun")]([SubResource("Resource_dcaim"), SubResource("Resource_prt6s"), SubResource("Resource_qimje"), SubResource("Resource_ufkcu")])
+opening = PackedStringArray("(Machine four\'s door won\'t shut. Winston comes over and thumps it in one spot, and it clicks.)", "winston: Number four. You have to know where to hit her.", "(He doesn\'t go back to his chair.)", "winston: Forty minutes on a mixed load. I\'ll keep you company.", "winston: My Lorna does all ours at home. Did. Does. She\'s not been well.")
+strained_opening = PackedStringArray("(The door shuts first time.)", "winston: Evening.", "(He stays in his chair, and turns the radio up.)")
+
+[sub_resource type="Resource" id="Resource_jgyq8"]
+script = ExtResource("7_iwvun")
+hero_act = &"wait"
+lines = PackedStringArray("(The request show comes on the laundrette\'s radio. He listens to one song.)", "winston: She\'ll know that, though.", "(He turns the door sign to \"Back at 8\" and goes, alone, with the bag.)")
+
+[sub_resource type="Resource" id="Resource_dih8x"]
+script = ExtResource("7_iwvun")
+kind = 1
+label = "I'll walk down with you."
+lines = PackedStringArray("(The hero follows him down Chapel Street. At the home\'s gate he stops.)", "winston: If she knew me, I\'d bring her the radio. She loved the request show.", "(He looks at the bag.)", "winston: I\'ve brought the radio.", "(He goes in.)")
+
+[sub_resource type="Resource" id="Resource_o6e8j"]
+script = ExtResource("7_iwvun")
+kind = 2
+label = "I could take it to her for you."
+lines = PackedStringArray("winston: Would you?", "(Relief. Then he puts the bag under the counter.)", "winston: No. Tomorrow. When she\'s having a better day.")
+outcome = 2
+
+[sub_resource type="Resource" id="Resource_nfxv0"]
+script = ExtResource("7_iwvun")
+kind = 3
+lines = PackedStringArray("(The bag stays on the counter.)")
+outcome = 2
+
+[sub_resource type="Resource" id="Resource_lw88w"]
+script = ExtResource("2_mtppa")
+start = "18:00"
+end = "19:30"
+
+[sub_resource type="Resource" id="Resource_qndes"]
+script = ExtResource("6_aok3c")
+title = "Visiting's till eight"
+voice_reason = "He's wound that cord round his fingers three times now."
+voice_spirit = "Five minutes' walk. Five minutes is a long way, alone."
+voice_appetite = "Take the bag. You'd be there and back before eight."
+place = &"laundrette"
+windows = Array[ExtResource("2_mtppa")]([SubResource("Resource_lw88w")])
+length_minutes = 60
+wrong_answer = 2
+options = Array[ExtResource("7_iwvun")]([SubResource("Resource_jgyq8"), SubResource("Resource_dih8x"), SubResource("Resource_o6e8j"), SubResource("Resource_nfxv0")])
+opening = PackedStringArray("(A carrier bag on the counter with a small radio in it, and a visiting card propped against it. Winston winds the radio\'s cord round his fingers, and round again.)", "winston: Visiting\'s till eight.", "winston: She won\'t know me. Last time she asked who I was. Very polite about it.")
+cool_opening = PackedStringArray("(The bag is on the counter.)", "winston: Evening. Four\'s free.")
+strained_opening = PackedStringArray("(The bag is under the counter, and the visiting card is in the bin.)", "winston: Evening.")
+
+[sub_resource type="Resource" id="Resource_a7xxp"]
+script = ExtResource("7_iwvun")
+hero_act = &"sit"
+lines = PackedStringArray("(Winston looks from the hero to the young man. He leans the broom on the wall and fills the kettle at the sink.)", "winston: He\'ll want a tea when he wakes.")
+
+[sub_resource type="Resource" id="Resource_8ufmp"]
+script = ExtResource("7_iwvun")
+kind = 1
+label = "Leave the door open tonight. See who comes."
+lines = PackedStringArray("(He laughs.)", "winston: Lorna always said we wanted a kettle in here. For the regulars.", "(He props the door with a box of powder.)", "winston: One night.")
+
+[sub_resource type="Resource" id="Resource_an2p5"]
+script = ExtResource("7_iwvun")
+kind = 2
+label = "You should make this a proper warm space. Put a sign up."
+lines = PackedStringArray("winston: Should I.", "(He nudges the young man awake.)", "winston: Go on, son. Get yourself home.", "winston: Maybe.")
+outcome = 1
+
+[sub_resource type="Resource" id="Resource_8ritg"]
+script = ExtResource("7_iwvun")
+kind = 3
+lines = PackedStringArray("(The young man is woken and sent out into the rain.)")
+outcome = 2
+
+[sub_resource type="Resource" id="Resource_2bn80"]
+script = ExtResource("2_mtppa")
+start = "23:00"
+end = "2:00"
+
+[sub_resource type="Resource" id="Resource_nrtia"]
+script = ExtResource("6_aok3c")
+title = "We're not a hotel"
+voice_reason = "He's holding the broom, but he hasn't swept once."
+voice_spirit = "The room's warm. Somebody else might need it tonight."
+voice_appetite = "A sign in the window, a kettle on. Tell him. You can see it all."
+place = &"laundrette"
+windows = Array[ExtResource("2_mtppa")]([SubResource("Resource_2bn80")])
+length_minutes = 45
+wrong_answer = 3
+options = Array[ExtResource("7_iwvun")]([SubResource("Resource_a7xxp"), SubResource("Resource_8ufmp"), SubResource("Resource_an2p5"), SubResource("Resource_8ritg")])
+opening = PackedStringArray("(A young man in a delivery jacket is asleep on the bench, with no washing. Winston stands over him with the broom.)", "winston: We\'re not a hotel.", "(Quietly, as if he doesn\'t mean it. He looks at the clock.)", "winston: Half eleven. Where\'s he got to go at half eleven.")
+strained_opening = PackedStringArray("(The bench is empty and the door is shut. Winston sweeps where the young man was.)", "winston: Kids.")
+
+[resource]
+script = ExtResource("5_xrnlt")
+id = &"winston"
+resident = "Winston Clarke"
+area = &"shopping_street_transit_hub"
+place = &"laundrette"
+lean = 1
+avoids = 2
+avoided_place = &"care_home"
+cue = SubResource("Resource_jmen5")
+routine = Array[ExtResource("4_kikg1")]([SubResource("Resource_lq72y"), SubResource("Resource_71jlv"), SubResource("Resource_70j7q"), SubResource("Resource_7qra5")])
+situations = Array[ExtResource("6_aok3c")]([SubResource("Resource_el12q"), SubResource("Resource_qndes"), SubResource("Resource_nrtia")])
+contribution = SubResource("Resource_yt1do")
