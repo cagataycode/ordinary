@@ -287,6 +287,7 @@ Because a story only offers its own trait's approach, the hero's traits grow fro
 **Limits per situation:**
 - 2–4 minutes of play.
 - About 15 resident lines, variants included.
+- At most 3 [voice](#the-traits-voices) lines, one per trait, variants included.
 - At most one new resident animation.
 - At most one other named person. A link to another story never blocks a step.
 
@@ -305,7 +306,8 @@ Decided 2026-12-06. How the [story template](#story-template)'s four options rea
 - Residents speak in **short speech bubbles** above their heads, in the pixel font: at most three lines of about 28 characters. A longer line becomes two bubbles.
 - The player moves the bubbles on; a setting turns on auto-advance. The clock is stopped while people talk ([Days and time](#days-and-time)).
 - No voice acting.
-- No "press to talk" prompt. When the hero is close to someone they can talk to, the hero turns their head toward them; that's the only hint.
+- No "press to talk" prompt over anyone's head. When the hero is close to someone they can talk to, the hero turns their head toward them.
+- **The highlight key** (decided 2026-12-07, after *Disco Elysium*'s Tab): while it's held, everyone the hero can talk to and everything they can use is outlined. It shows *what* can be talked to, never *who needs it*: background people, shopkeepers and named residents look the same, and nothing marks a situation. So it isn't a [quest prompt](#pillars); noticing who is struggling is still the player's job.
 
 **The hero's choice:** up to three short options appear beside the hero.
 
@@ -404,6 +406,21 @@ Nothing appears as a number: no levels, points or "+XP". Traits show in the worl
 Some approaches stay closed to a given hero, but "be there" works for any hero in every situation. There's no cap to balance against and no point redistribution: the hero becomes whoever the player's choices make them.
 
 Following the Adlerian preference for encouragement over praise and reward, residents never hand out rewards for being helped.
+
+### The traits' voices
+
+Decided 2026-12-07, after *Disco Elysium*'s skills, but without its checks or numbers.
+
+Reason, Spirit and Appetite speak, now and then, as voices in the hero's head. Only the hero hears them.
+- **When:** at a situation's opening, before the choice, and sometimes when the hero stops and listens near a cue. At most one voice per moment.
+- **Which:** a trait speaks only once the hero has used its approach at least once, so a new hero's head is quiet, and the voices that grow are the ones the player chose. The strongest trait speaks first when more than one could.
+- **What they do:** each reads the moment its own way: Reason notices and asks, Spirit feels and wants to stand by, Appetite wants to do something with its hands. A voice can be wrong. It can lean toward its trait's approach, or tempt toward the wrong answer (pity, the rescue, advice), but it never names an option, and nothing links it to one on screen.
+- **How they look:** a short line of text beside the hero, in the pixel font, not a speech bubble. They're the only place the traits have a name on screen: the line starts with it ("SPIRIT: Stay. Just stay a minute.").
+- **Shown, not told:** a voice reacts to what the player can see or hear. It never says what someone's burden is ([pillar 1](#pillars)).
+- **No checks:** no dice, odds, success or failure, levels or points. A voice is flavor and a way to know the hero; it never decides an outcome.
+- **Budget:** at most one line per trait per situation (3), counted apart from the resident lines.
+
+Open: whether a voice ever speaks outside situations (walking past a place, at home at night), and how the [opening](#opening-and-play) introduces them.
 
 ## Ending
 

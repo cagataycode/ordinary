@@ -1,15 +1,15 @@
 # Implementation Plan
 
-Last updated: 2026-12-06. Goes with [design.md](design.md).
+Last updated: 2026-12-07. Goes with [design.md](design.md).
 
 ## Where we are
 
-- Godot 4.6.3, Forward+, rendering at 640×360 with integer scaling.
+- Godot 4.6.3, Forward+, rendering at 640×360 with integer scaling. Baseline commit made.
 - Camera rig: orthographic, rotates in 45° steps, snaps to whole pixels, zoom levels 7.5 / 10 / 14, pitch −25°.
-- Toon shader (banded light, grain at 48 cells per meter) and an outline post-process.
-- Click-to-move player (a capsule) with a NavigationAgent3D; the navmesh is baked at runtime.
-- A sandbox level built from CSG blocks, left over from an earlier fantasy idea (pine trees, campfire).
-- No commits yet. `project.godot` still describes an "isometric pixel-art fantasy RPG".
+- Toon shader (banded light, grain at 48 cells per meter), outline post-process, and color per spot from the color map.
+- The main scene's level is the generated shopping street block; the navmesh bakes at runtime. The hero is a rigged character, moved by click-to-move only so far.
+- Built and tested: the Clock, story data and story rules, and spreading color (72 tests pass).
+- Not yet playable: `data/stories/` is empty (the slice's stories exist only in [the stories doc](stories/shopping-street-and-transit-hub.md)), and there are no situations, dialogue or hero verbs in the world.
 
 ## Strategy
 
@@ -22,16 +22,60 @@ The other 3 areas and the outro wait until a vertical slice has answered both. N
 
 ## Decisions to make before Phase 2
 
-Each has a suggested default so work isn't blocked.
+All decided except the walking speed, which waits for the slice.
 
-| Decision | Suggested default |
+| Question | Decision |
 |---|---|
-| Movement | Add direct control (keyboard and gamepad, relative to the camera). Keep click-to-move as an option. |
+| Movement | **Decided 2026-12-07:** [point and click first](#movement), like *Disco Elysium*; the gamepad steers directly. |
 | The "simple action" verbs | **Decided:** the ten in [design.md](design.md#verbs). |
 | Day length | **Decided:** [days and time](design.md#days-and-time) in design.md. The slice runs a week, Monday to Sunday. |
-| Dialogue tool | The Dialogue Manager addon (conditions for trait-gated approaches, mutations for story state), rather than a custom system. |
+| Dialogue tool | **Decided 2026-12-07:** [our own, small](#dialogue-tool), reading the lines already in the story data. Not the Dialogue Manager addon. |
 | Test framework | **For now:** a small runner of our own, `tests/run_tests.gd`, so nothing needs downloading. gdUnit4 if it falls short. |
 | Slice area | Shopping Street & Transit Hub (shopfronts suit the *CHANGE* look) |
+| Walking speed | **Open.** 4 m/s now; a 2.5 m/s stroll may suit the mood ([size and pace](kilnside.md#size-and-pace)). Settle it on the slice, with hurry as the faster of the two. |
+
+### Movement
+
+Changed 2026-12-07: the game plays like *Disco Elysium*, so the mouse comes first. Point and click is the main way to move and act; a gamepad steers directly. Keyboard steering (WASD) is a setting.
+
+How *Disco Elysium* does it (checked 2026-12-07):
+- Left-click to walk there, or to walk to a person or thing and interact with it. Double-click, or click and hold, to go faster. Space stops.
+- Tab, or the right mouse button, highlights everything you can interact with.
+- The number keys pick dialogue options.
+- The first release had no gamepad. The Final Cut added one, and reviewers called its mapping the port's weak point. So we design the gamepad as its own scheme from the start instead of copying the mouse.
+
+How our verbs work with the mouse:
+- **Walk / hurry:** click the ground; double-click, or hold the button, to hurry. There's no sprint; hurrying only saves clock time ([verbs](design.md#verbs)).
+- **Stop:** Space, or click the hero.
+- **Stop and listen:** standing still. After a moment with no order, the hero settles into the listening pose and nearby sound comes up.
+- **Talk, use, sit, carry, lend a hand:** click the person or thing. The hero walks there and does whichever fits.
+- **Follow:** click someone who's walking and isn't in a situation. The hero keeps pace at a distance until the next order.
+- **Wait:** hold the click on the hero (the watch glance). It stops when something happens nearby.
+- **Leave:** click anywhere away. Walking out of range of an opening is leaving, however the hero gets there.
+
+Gamepad: the left stick steers relative to the camera; forward stays where it was through a 45° camera turn until the stick is let go. A face button acts on the nearest thing the hero is facing; the right trigger hurries. Both schemes move on the same navmesh, so kerbs and walls work the same way.
+
+**Highlight:** Tab, the right mouse button or a shoulder button, held, outlines everyone the hero can talk to and everything they can use, the same way for all of them ([dialogue](design.md#dialogue)).
+
+### Dialogue tool
+
+Our own, small system, reading the lines that `SituationDef` and `SituationOption` already hold.
+
+Why not the Dialogue Manager addon:
+- **There's no branching to manage.** A situation has one choice with four fixed options ([story template](design.md#story-template)). The addon's main strength, scripting branches and conditions, has nothing to do here.
+- **The conditions already live in the story rules.** Which options show, whether the trait's approach is open and what each outcome does are worked out by `StoryState` and checked by tests. The addon would need a second copy of that in its own script format.
+- **The lines are already in one place.** `StoryDef.problems()` checks them against the template and counts the line budget. Moving them into `.dialogue` files would split them from that check.
+- **Its UI would be replaced anyway.** The game wants bubbles above heads in the pixel font and options beside the hero, not the addon's balloon.
+- Nothing to download, update or keep in step with Godot.
+
+What to build:
+- **`Conversation`** (`scripts/story/`): plays a situation from its opening for the tone, then at most one of the [traits' voices](design.md#the-traits-voices), then shows the options `StoryState` allows, plays the chosen option's lines, and returns the option. It holds the Clock while it runs and releases it with the situation's set length. Lines in brackets are stage directions: not shown, and passed on as a signal for animation.
+- **`SpeechBubble`** (`scenes/ui/`): over the speaker's head, in the pixel font, up to three lines of about 28 characters. A longer line becomes two bubbles. Advanced by the action button, or automatically when the setting is on.
+- **`ChoiceList`** (`scenes/ui/`): up to three options beside the hero, with "…" always last. Picked with up and down and the action button, the d-pad, or a click. The two spoken options swap places from one situation to the next.
+- **`VoiceLine`** (`scenes/ui/`): a trait's line beside the hero, starting with its name. Not a bubble.
+- **Data:** `SituationDef` gains one optional voice line per trait (all three openings share them), and `problems()` checks the budget of 3.
+- Walking out of range while the options are up is the Leave option.
+- Translation: lines stay plain strings, so Godot's own `tr()` and PO files can take them later without a change of format.
 
 ## Phase 0: Housekeeping
 
@@ -143,6 +187,7 @@ Data-driven and unit-tested, without real content yet.
   - The outcome waits for the night: the step, the strain and the warmth change when the hero sleeps, so they all show the next morning.
   - The outcome is the one the chosen option has in the story data, so pushing in a space situation strains when the data says so (the rescue), and leaving can resolve one.
   - Strain stops at 2 and closes the trait's approach; a cool answer doesn't. Warmth runs from −2 to 3 per story.
+- [ ] **Hero movement**, following [movement](#movement): click to walk, act, follow or wait, double-click to hurry, Space to stop, standing still into listening; gamepad steering with the held forward through camera turns.
 - [ ] **Hero verbs** ([design.md](design.md#verbs)): follow at a distance; stop and listen, where standing still brings up nearby sound; wait, which stops when something happens nearby; carry one thing; lend a hand as a paired animation.
 - [ ] **Situations in the world**: a trigger zone, a cue (animation, sound and caption), and detection of engaging, resolving and walking away. The opening starts when the hero comes within a few meters and is aimed at them (the person looks up, the hero turns their head); walking on after that is the Leave option. A cue seen from farther away costs nothing ([a cue or an event](design.md#strain)).
 - [ ] **Areas**: an `Area` node that computes warmth from its required stories and drives what belongs to the whole area: the finger test, the seam, the empty units, the background lines and the ambience. The sum itself is done: `StoryBook.area_warmth(area)`.
@@ -159,8 +204,9 @@ Data-driven and unit-tested, without real content yet.
   - `CharacterModel.story_id` makes a model a named resident; `show_story(state, strain)` sets their color and posture (slumped while Withdrawn, open at Contributing, closing by half a step per point of strain).
   - Still to do: each part's own pieces and the contribution props (they don't exist yet), and the background lines and ambience reading the map.
 - [ ] **Ending check**: when every area is at 0.6 or more, flag the ending for the next morning.
-- [ ] **Dialogue**, following [Dialogue](design.md#dialogue): speech bubbles in the pixel font (three lines of about 28 characters), advanced by the player or automatically; up to three options beside the hero, with "…" always last and the other two swapping places; walking away as leaving; the hero turning their head as the only talk hint.
-- [ ] **Traits**: three hidden counts of trait approaches used, settled when the hero sleeps. A story's approach is offered at its first situation, after one use at its second, and after two at its third. No levels, points or numbers on screen.
+- [ ] **Dialogue**, following [Dialogue](design.md#dialogue) and built as in [dialogue tool](#dialogue-tool): speech bubbles in the pixel font (three lines of about 28 characters), advanced by the player or automatically; up to three options beside the hero, with "…" always last and the other two swapping places; walking away as leaving; the hero turning their head as the only talk hint.
+- [ ] **Traits**: three hidden counts of trait approaches used, settled when the hero sleeps. A story's approach is offered at its first situation, after one use at its second, and after two at its third. No levels, points or numbers on screen. The counts also pick which [voice](design.md#the-traits-voices) may speak: only traits used at least once, the strongest first.
+- [ ] **Highlight key**: hold to outline every person and usable thing in range, alike ([dialogue](design.md#dialogue)). The outline post-process can draw it.
 - [ ] **Save and load**: clock, story states, stats, area changes.
 - [ ] **Debug overlay**, essential since everything is hidden. It shows area warmth, the color map, and each story's state, strain and next situation, with commands to advance the day and set state or strain. So far: the day and time, and buttons to jump an hour or sleep; a "Color everywhere" slider; and "Spread here", which puts a patch at the hero's feet at once and grows it through the three sizes when pressed again in the same spot.
 - [ ] **Tests** for the story rules, warmth math, ending check and leveling. The runner and the tests for the clock, story data, story rules and warmth math are in `tests/`:
@@ -181,7 +227,8 @@ The slice is one of four areas, so it's a quarter of the game's required stories
 - [ ] Captions for sound cues. Noticing sounds is core to the game, so players who can't hear them need a visual equivalent.
 
 **Playtest** with 3–5 people who haven't read the design:
-- Do they find stories without prompts? How long until the first one?
+- Do they find stories without prompts? How long until the first one? Do they use the highlight key, and does it lead them to stories or only to things?
+- Do the traits' voices help them know the hero, or read as hints to the right answer?
 - Do they notice color spreading from the people they've helped, and sound coming back?
 - Does walking away feel fair? Do they sense strain without being told? Do they read a darkened person as someone to go back to?
 - Does crossing to the far pavement feel like a fair way to say "not now", or does ignoring an event feel like a trap?
@@ -198,6 +245,8 @@ The slice is one of four areas, so it's a quarter of the game's required stories
 
 ## First steps
 
-1. Baseline commit.
-2. Decide movement and the dialogue tool.
-3. Start Phase 1: set up texel density in Blender and model the first building front.
+1. ~~Baseline commit.~~ Done.
+2. ~~Decide movement and the dialogue tool.~~ Done: [movement](#movement), [dialogue tool](#dialogue-tool).
+3. Winston as data: `data/stories/winston.tres`, from [the stories doc](stories/shopping-street-and-transit-hub.md#winston-clarke-73-the-laundrette), passing `StoryDef.problems()`. First, `SituationDef` gets its [voice](design.md#the-traits-voices) fields, so his file isn't reworked straight after.
+4. Winston's first situation, "Number four", playable from start to finish: hero movement, the situation in the world, and `Conversation` with its bubbles and options. Sleeping moves the story on and the color spreads around the laundrette.
+5. The hero routine, so the day has its shape around it.
