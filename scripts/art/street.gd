@@ -13,7 +13,11 @@ extends Path3D
 ##
 ## Street furniture is placed by the design system's rules: a lamp every
 ## `lamp_spacing` (12-15m leaves dark gaps on purpose), a bin by every other
-## lamp, trees between lamps, litter scattered on the pavement.
+## lamp, trees between lamps, litter scattered on the pavement. Trees keep
+## clear of the shop windows of buildings you can enter (Building.interior),
+## so the room inside can be seen from the street: a tree that would stand in
+## the way moves to the nearest clear spot between the same two lamps, or is
+## left out.
 ## To meet a Junction, put the street's start at one of its anchors
 ## (Junction.anchor) and match `pavement`, `far_pavement`, `lanes` and
 ## `lane_width` to it.
@@ -228,6 +232,62 @@ func _ground(m: MeshKit) -> void:
 		_strip(m, 0, L, -back_depth, 0, 0, "t_concrete")
 
 
+## A street tree's crown reaches about this far from its trunk.
+const TREE_CROWN := 1.2
+
+
+## Stretches of the line (s0, s1) in front of the shopfronts of buildings you
+## can enter, beside this street, widened by `margin` each way: a camera
+## turned 45 degrees sees a thing `d` meters out from the shopfront `d`
+## meters to one side of the window behind it.
+func _window_spans(margin: float) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var parent := get_parent()
+	if not parent:
+		return out
+	for n in parent.get_children():
+		var b := n as Building
+		if not b or not b.interior:
+			continue
+		var s0 := _s_of(b.global_position)
+		var s1 := _s_of(b.global_transform * Vector3(b.shop_span(), 0, 0))
+		var near := absf(_offset_of(b.global_transform * Vector3(b.shop_span() / 2.0, 0, 0)))
+		if near > pavement + 0.5:  # on another street
+			continue
+		out.append(Vector2(minf(s0, s1) - margin, maxf(s0, s1) + margin))
+	return out
+
+
+# The distance along the building line nearest a world point.
+func _s_of(world: Vector3) -> float:
+	var p := global_transform.affine_inverse() * world
+	return curve.get_closest_offset(p) if _curved else p.x
+
+
+# How far a world point is from the building line, toward the road.
+func _offset_of(world: Vector3) -> float:
+	var s := _s_of(world)
+	var p := global_transform.affine_inverse() * world
+	return (p - _line(s)).dot(_side(s))
+
+
+# `want`, or the nearest spot from lo to hi outside every span; NAN if none.
+static func _clear_spot(want: float, lo: float, hi: float, spans: Array[Vector2]) -> float:
+	var blocked := func(x: float) -> bool:
+		return spans.any(func(sp: Vector2) -> bool: return x > sp.x and x < sp.y)
+	if not blocked.call(want):
+		return want
+	var best := NAN
+	var step := 0.25
+	var k := step
+	while want - k >= lo or want + k <= hi:
+		for x in [want + k, want - k]:
+			if x >= lo and x <= hi and not blocked.call(x):
+				return x
+		k += step
+	return best
+
+
 func _furniture(m: MeshKit) -> Array:
 	var lights := []
 	var kerb_line := pavement - 0.45
@@ -236,6 +296,7 @@ func _furniture(m: MeshKit) -> Array:
 	var i := 0
 	var lamp_rng := RandomNumberGenerator.new()
 	lamp_rng.seed = hash([variation_seed, "lamps"])
+	var clear := _window_spans(pavement - 0.9 + TREE_CROWN)
 	if lamp_spacing > 0.0:
 		var s := lamp_start
 		while s < _length - 0.5:
@@ -244,8 +305,8 @@ func _furniture(m: MeshKit) -> Array:
 				lights.append_array(PropKit.place(m, PropKit.Kind.LAMP, at(s, kerb_line), yaw_at(s), 0, works))
 				if bins and i % 2 == 0 and s + 2.0 < _length:
 					PropKit.place(m, PropKit.Kind.BIN, at(s + 1.6, kerb_line), yaw_at(s + 1.6))
-				var ts := s + lamp_spacing / 2.0
-				if trees and i % 2 == 1 and ts < _length - 1.0:
+				var ts := _clear_spot(s + lamp_spacing / 2.0, s + 1.5, s + lamp_spacing - 1.5, clear)
+				if trees and i % 2 == 1 and not is_nan(ts) and ts < _length - 1.0:
 					PropKit.place(m, PropKit.Kind.TREE, at(ts, pavement - 0.9), yaw_at(ts), variation_seed * 31 + i)
 			s += lamp_spacing
 			i += 1

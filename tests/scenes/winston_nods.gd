@@ -9,6 +9,7 @@ const MAIN := "res://scenes/main.tscn"
 
 
 func _ready() -> void:
+	Stories.timeless = false  # This test checks the hours.
 	var scene: Node = (load(MAIN) as PackedScene).instantiate()
 	HeroRoutine.disable_all(scene)
 	add_child(scene)

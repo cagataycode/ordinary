@@ -3,7 +3,11 @@ extends CanvasLayer
 ## What a conversation puts on screen (docs/design.md#dialogue): a speech
 ## bubble over the speaker's head, a trait's voice beside the hero, up to
 ## three options beside the hero with "…" last, and, for now, stage
-## directions as a caption at the bottom.
+## directions over the person they're about. Nothing shows as a subtitle at
+## the bottom of the screen.
+##
+## It also shows passing bubbles: lines overheard from across the street
+## (StoryCue.line), which need no answer and nothing to move them on.
 ##
 ## It only shows things and reports input; SituationSpot decides what to say.
 ## The bubble moves on with a click on it, Enter or Space; options are picked
@@ -21,6 +25,7 @@ extends CanvasLayer
 const FONT_SIZE := 9
 const HEAD := 1.95  # Meters above a person's feet the bubble's tail points at.
 const MARGIN := 4.0
+const TOP := 30.0  # Kept clear at the top of the screen for the day and time.
 
 var _bubble: PanelContainer
 var _bubble_label: Label
@@ -31,7 +36,10 @@ var _choice_anchor: Node3D
 ## The person the hero is talking to: options and voices go on the hero's
 ## other side, so they never cover them.
 var other: Node3D
-var _caption: Label
+var _direction: Label
+var _direction_anchor: Node3D
+var _passing := {}  # anchor (Node3D) -> PanelContainer
+var _root: Control
 var _advanced := false
 var _choice := -1
 var _focus := 0
@@ -47,6 +55,7 @@ func _ready() -> void:
 	var theme := Theme.new()
 	theme.default_font_size = FONT_SIZE
 	var root := Control.new()
+	_root = root
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = theme
@@ -72,15 +81,14 @@ func _ready() -> void:
 	_choices.add_theme_constant_override(&"separation", 2)
 	root.add_child(_choices)
 
-	_caption = Label.new()
-	_caption.add_theme_color_override(&"font_color", Color(0.78, 0.78, 0.84))
-	_caption.add_theme_color_override(&"font_outline_color", Color(0.05, 0.05, 0.08))
-	_caption.add_theme_constant_override(&"outline_size", 3)
-	_caption.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_caption.custom_minimum_size = Vector2(420, 0)
-	_caption.position = Vector2(110, 360 - 44)
-	root.add_child(_caption)
+	_direction = Label.new()
+	_direction.add_theme_color_override(&"font_color", Color(0.78, 0.78, 0.84))
+	_direction.add_theme_color_override(&"font_outline_color", Color(0.05, 0.05, 0.08))
+	_direction.add_theme_constant_override(&"outline_size", 3)
+	_direction.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_direction.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_direction.custom_minimum_size = Vector2(160, 0)
+	root.add_child(_direction)
 	clear()
 
 
@@ -95,12 +103,58 @@ func say(anchor: Node3D, text: String) -> void:
 	_place()
 
 
-## A stage direction, or "" to clear it. Moves on like a bubble.
-func direct(text: String) -> void:
-	_caption.text = text if show_directions else ""
-	_caption.visible = show_directions and not text.is_empty()
+## A stage direction over the person it's about, in brackets, or "" to clear
+## it. Moves on like a bubble.
+func direct(anchor: Node3D, text: String) -> void:
+	_direction_anchor = anchor
+	_direction.text = "(%s)" % text if show_directions and not text.is_empty() else ""
+	_direction.visible = show_directions and anchor != null and not text.is_empty()
+	_direction.reset_size()
 	_advanced = not show_directions
 	_auto_left = maxf(auto_min_seconds, text.length() * auto_seconds_per_char * 0.6)
+	_place()
+
+
+## A passing bubble over a person: a line overheard, with no answer and
+## nothing to move it on. Empty text takes it down.
+func overhear(anchor: Node3D, text: String) -> void:
+	var b: PanelContainer = _passing.get(anchor)
+	if text.is_empty():
+		if b:
+			b.queue_free()
+			_passing.erase(anchor)
+		return
+	if not b:
+		b = PanelContainer.new()
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_theme_stylebox_override(&"panel", _box(Color(0.96, 0.94, 0.88, 0.85), Color(0.12, 0.1, 0.14, 0.85)))
+		var l := Label.new()
+		l.add_theme_color_override(&"font_color", Color(0.12, 0.1, 0.14))
+		b.add_child(l)
+		_root.add_child(b)
+		_passing[anchor] = b
+	b.set_meta(&"text", text)
+	(b.get_child(0) as Label).text = text
+	b.reset_size()
+	_place()
+
+
+## The passing bubbles on screen now, for tests.
+func overheard() -> PackedStringArray:
+	var out := PackedStringArray()
+	for b: PanelContainer in _passing.values():
+		if b.visible:
+			out.append(b.get_meta(&"text"))
+	return out
+
+
+## Where the passing bubbles are on screen, so captions can keep out of them.
+func passing_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for b: PanelContainer in _passing.values():
+		if b.visible:
+			out.append(b.get_rect())
+	return out
 
 
 ## A trait's line beside the hero: "SPIRIT: Stay a minute." Empty hides it.
@@ -132,7 +186,7 @@ func show_choices(anchor: Node3D, labels: PackedStringArray) -> void:
 
 func clear() -> void:
 	say(null, "")
-	direct("")
+	direct(null, "")
 	voice(null, "", "")
 	show_choices(null, PackedStringArray())
 
@@ -152,12 +206,12 @@ func take_choice() -> int:
 
 
 func is_showing() -> bool:
-	return _bubble.visible or _caption.visible or _choices.visible
+	return _bubble.visible or _direction.visible or _choices.visible
 
 
 func _process(delta: float) -> void:
 	_place()
-	if auto_advance and (_bubble.visible or _caption.visible) and not _choices.visible:
+	if auto_advance and (_bubble.visible or _direction.visible) and not _choices.visible:
 		_auto_left -= delta
 		if _auto_left <= 0.0:
 			_advanced = true
@@ -182,7 +236,7 @@ func _input(event: InputEvent) -> void:
 		else:
 			return
 		get_viewport().set_input_as_handled()
-	elif (_bubble.visible or _caption.visible) and key.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+	elif (_bubble.visible or _direction.visible) and key.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 		_advanced = true
 		get_viewport().set_input_as_handled()
 
@@ -206,10 +260,19 @@ func _place() -> void:
 		return
 	var screen := get_viewport().get_visible_rect().size
 	if _bubble.visible and is_instance_valid(_bubble_anchor):
-		var head := cam.unproject_position(_bubble_anchor.global_position + Vector3.UP * HEAD)
-		var size := _bubble.get_combined_minimum_size()
-		var p := head - Vector2(size.x / 2.0, size.y + 4.0)
-		_bubble.position = p.clamp(Vector2(MARGIN, MARGIN), screen - size - Vector2(MARGIN, MARGIN)).round()
+		_over_head(_bubble, _bubble_anchor, cam, screen)
+	if _direction.visible and is_instance_valid(_direction_anchor):
+		_over_head(_direction, _direction_anchor, cam, screen)
+	for anchor: Node3D in _passing.keys():
+		var b: PanelContainer = _passing[anchor]
+		# A conversation's bubble over the same person takes its place.
+		b.visible = is_instance_valid(anchor) and anchor.is_visible_in_tree() \
+				and not (_bubble.visible and _bubble_anchor == anchor)
+		if b.visible:
+			# Off screen, it holds on to the edge and points toward them.
+			var head := cam.unproject_position(anchor.global_position + Vector3.UP * HEAD)
+			(b.get_child(0) as Label).text = Captions.edge_text(b.get_meta(&"text"), head, screen)
+			_over_head(b, anchor, cam, screen)
 	if is_instance_valid(_choice_anchor):
 		var at := cam.unproject_position(_choice_anchor.global_position + Vector3.UP * 1.2)
 		var left := is_instance_valid(other) and \
@@ -224,6 +287,15 @@ func _place() -> void:
 			var cs := _choices.get_combined_minimum_size()
 			var cx := at.x - 18.0 - cs.x if left else at.x + 18.0
 			_choices.position = Vector2(cx, y).clamp(Vector2(MARGIN, MARGIN), screen - cs - Vector2(MARGIN, MARGIN)).round()
+
+
+# Puts a control over a person's head, kept on screen.
+func _over_head(c: Control, anchor: Node3D, cam: Camera3D, screen: Vector2) -> void:
+	var head := cam.unproject_position(anchor.global_position + Vector3.UP * HEAD)
+	var size := c.get_combined_minimum_size()
+	c.size = size
+	var p := head - Vector2(size.x / 2.0, size.y + 4.0)
+	c.position = p.clamp(Vector2(MARGIN, TOP), screen - size - Vector2(MARGIN, MARGIN)).round()
 
 
 static func _box(fill: Color, border: Color) -> StyleBoxFlat:

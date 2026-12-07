@@ -16,6 +16,12 @@ extends Node3D
 @export var resident: CharacterModel
 ## Where "be there" sits the hero, when the act is sitting.
 @export var seat: Node3D
+## The object the cue's sound comes from (the radio, the shutter): the sound
+## plays there and its caption shows over it. People never get captions.
+@export var cue_source: Node3D
+## The room the situations happen in, if they're indoors: the opening starts
+## only once the hero is inside, and walking out of it is leaving.
+@export var room: Room
 ## The opening starts when the hero comes this close to the resident.
 @export var start_radius := 3.0
 ## Walking this far from the resident once it has started is leaving.
@@ -35,6 +41,9 @@ const NOD_CLIP := &"Yes"
 const PARTING_SECONDS := 2.2
 
 var running := false
+## After a situation, the hero has to step back out of `start_radius` before
+## another can start (in timeless mode the next one is open at once).
+var _stepped_back := true
 
 var _abandoned := false  # The train came: the situation ends as a walk-away.
 
@@ -45,6 +54,25 @@ var nods := 0  # Times the resident has nodded, for tests.
 
 func _enter_tree() -> void:
 	add_to_group(&"situation_spots")
+
+
+func _ready() -> void:
+	var cue := CuePlayer.new()
+	cue.name = "Cue"
+	cue.spot = self
+	add_child(cue)
+
+
+## True while the resident is out at their place and today's situation is
+## open but hasn't started: the time their cue gives them away.
+func is_waiting() -> bool:
+	var s := state()
+	return s != null and resident != null and resident.visible and not running and _is_open(s)
+
+
+# Open now: its window, or, in timeless mode, any time it can play.
+func _is_open(s: StoryState) -> bool:
+	return s.can_play(Clock.day) if Stories.timeless else s.is_open_at(Clock.day, Clock.minute)
 
 
 ## Ends a running situation as if the hero walked away (the 8:20 train).
@@ -73,13 +101,15 @@ func _process(_delta: float) -> void:
 		return
 	if not running:
 		var here := s.story.where_at(Clock.day, Clock.minute)
-		resident.visible = here != null and here.place == s.story.place
-	if running or not resident.visible or not s.is_open_at(Clock.day, Clock.minute):
-		return
+		resident.visible = Stories.timeless or (here != null and here.place == s.story.place)
 	var d := _hero.global_position.distance_to(resident.global_position)
+	if d > start_radius + 1.0:
+		_stepped_back = true
+	if running or not resident.visible or not _is_open(s):
+		return
 	if Clock.waiting and d < notice_radius:
 		Clock.waiting = false
-	if d < start_radius:
+	if d < start_radius and _stepped_back and _hero_in_room():
 		_run()
 
 
@@ -87,7 +117,7 @@ func _on_reached(person: Node3D) -> void:
 	if person != resident or running or resident.is_gesturing():
 		return
 	var s := state()
-	if s and s.is_open_at(Clock.day, Clock.minute):
+	if s and _is_open(s) and _stepped_back:
 		return
 	nods += 1
 	var turned := resident.rotation.y
@@ -98,7 +128,12 @@ func _on_reached(person: Node3D) -> void:
 
 
 func _hero_left() -> bool:
-	return _abandoned or _hero.global_position.distance_to(resident.global_position) > leave_radius
+	return _abandoned or not _hero_in_room() \
+			or _hero.global_position.distance_to(resident.global_position) > leave_radius
+
+
+func _hero_in_room() -> bool:
+	return room == null or room.contains(_hero.global_position)
 
 
 func _run() -> void:
@@ -149,10 +184,10 @@ func _play(lines: PackedStringArray, can_leave: bool) -> bool:
 	for line in lines:
 		var l := Conversation.parse_line(line)
 		if l.direction:
-			_ui.direct(l.text)
+			_ui.direct(resident, l.text)
 			if not await _wait(can_leave):
 				return false
-			_ui.direct("")
+			_ui.direct(null, "")
 			continue
 		var speaker := _speaker(l.speaker)
 		resident.idle("Idle_Talking" if speaker == resident else resident.idle_clip)
@@ -182,7 +217,7 @@ func _walked_away(c: Conversation) -> void:
 	for line in c.leave():
 		var l := Conversation.parse_line(line)
 		if l.direction:
-			_ui.direct(l.text)
+			_ui.direct(resident, l.text)
 		else:
 			_ui.say(_speaker(l.speaker), l.text)
 		await get_tree().create_timer(PARTING_SECONDS).timeout
@@ -195,8 +230,11 @@ func _finish(minutes: int) -> void:
 	resident.idle()
 	running = false
 	_abandoned = false
+	_stepped_back = false
 	Clock.release(&"talk")
 	Clock.advance(minutes)
+	if Stories.timeless:
+		Stories.settle_now(state())
 
 
 func _act(act: StringName) -> void:

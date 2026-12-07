@@ -52,6 +52,25 @@ func test_a_situation_plays_once_a_day() -> void:
 	check(story.is_open_at(1, evening), "back the next evening")
 
 
+func test_settling_now_plays_the_whole_arc_in_one_day() -> void:
+	for step in 3:
+		check(story.can_play(0), "step %d can play on day 0" % (step + 1))
+		story.choose(0, Kind.BE_THERE)
+		story.settle_now(0)
+		check_eq(story.patch, story.patch_target(), "color at full size after step %d" % (step + 1))
+	check_eq(story.state, State.CONTRIBUTING, "contributing the same day")
+	check_eq(story.contributing_since, 0, "since day 0")
+	check(story.is_done(), "done")
+
+
+func test_settling_now_applies_strain_at_once() -> void:
+	story.choose(0, Kind.LEAVE)
+	story.settle_now(0)
+	check_eq(story.strain, 1, "strain")
+	check_eq(story.tone(), Tone.STRAINED, "the next try opens strained")
+	check(story.can_play(0), "and can play again today")
+
+
 func test_a_story_moves_one_state_a_day_at_most() -> void:
 	story.choose(0, Kind.BE_THERE)
 	story.choose(0, Kind.BE_THERE)

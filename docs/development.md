@@ -33,6 +33,7 @@ All of these run from the project folder.
 | Everything a change must pass: import, unit tests, scene tests, smoke run of the main scene | `tools/check.sh` |
 | Unit tests only (optionally only files whose name contains a word) | `tools/godot.sh --headless --path . -s res://tests/run_tests.gd [-- clock]` |
 | One scene test | `tools/godot.sh --headless --path . res://tests/scenes/click_winston.tscn` |
+| Play with the hours enforced (timed mode: residents keep their routines, situations only in their windows, the waking card and the train). Timeless mode is the default; the F1 overlay's checkbox switches too | `tools/godot.sh --path . -- --timed` |
 | Screenshots of the game | `tools/godot.sh --path . -s res://tools/capture.gd -- --out <folder> [options]` (options are listed at the top of `tools/capture.gd`) |
 | Rebuild the renders that come from test scenes into `build/renders/`, to compare with `docs/renders/` | `tools/renders.sh` |
 | Build a character in Blender | `/Applications/Blender.app/Contents/MacOS/Blender -b -P tools/art/make_character.py -- --look hero` |

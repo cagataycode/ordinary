@@ -9,6 +9,7 @@ extends CanvasLayer
 ## - From 8:00 to the train, the hero keeps glancing at their watch. They
 ##   also glance when they start waiting and when the clock jumps after a
 ##   situation.
+## - Timeless mode (Stories.timeless) skips the waking card and the train.
 ## - Sleep: walk to the front door from 18:00 (go_home). At 3:00 the Clock
 ##   sends them to bed wherever they are.
 ##
@@ -114,7 +115,7 @@ func _sleep() -> void:
 
 
 func _wake(day: int) -> void:
-	if day != Clock.day:
+	if day != Clock.day or Stories.timeless:
 		return
 	_busy = true
 	_card.visible = true
@@ -138,6 +139,8 @@ func _wake(day: int) -> void:
 
 
 func _on_minute(minute: int) -> void:
+	if Stories.timeless:
+		return
 	if GameTime.train_due(Clock.day, minute) and _gone_day != Clock.day:
 		_catch_train()
 	elif GameTime.checks_watch(Clock.day, minute) and minute - _last_glance >= WATCH_EVERY:

@@ -20,6 +20,9 @@ const SHOP_H := 3.5  # top of the fascia
 const WIN_W := 1.2
 const WIN_H := 1.5
 const SILL := 0.9
+## A shop door the hero walks through (with `interior`): wide enough for the
+## 0.4 m navigation agent on the 0.1 m navmesh grid (docs/interiors.md).
+const OPEN_DOOR_W := 1.4
 
 @export_group("Size")
 @export_range(3.0, 30.0, 1.0, "suffix:m") var width := 8.0:
@@ -74,6 +77,11 @@ const SILL := 0.9
 	set(v): door_offset = v; _queue()
 @export var awning := false:
 	set(v): awning = v; _queue()
+## A room behind the shopfront the hero can enter (a Room child, see
+## docs/interiors.md): the door stands open and the shop windows show the
+## room instead of a painted interior.
+@export var interior := false:
+	set(v): interior = v; _queue()
 
 @export_group("Roof")
 @export var roof := Roof.PITCHED:
@@ -111,6 +119,14 @@ var _light_spots: Array[Vector3] = []
 var _lights: Node3D
 var _ground_ops: Array = []
 
+## Hides the building's outside (walls, upper floors, roof) so the room
+## inside can be seen: set by Room while the hero is in it. Collision stays.
+var cut_away := false:
+	set(v):
+		cut_away = v
+		if _mesh_node:
+			_mesh_node.visible = not v
+
 
 func _ready() -> void:
 	_rebuild()
@@ -121,6 +137,17 @@ func _queue() -> void:
 		return
 	_queued = true
 	_rebuild.call_deferred()
+
+
+## The ground floor's doors and windows on the front, as rects in the
+## building's own XY (x, y, w, h) with their kind, for rooms behind them.
+func ground_openings() -> Array:
+	return _ground_ops.duplicate(true)
+
+
+## The shopfront's width: the part of the ground floor a Room fills.
+func shop_span() -> float:
+	return width if shop_width <= 0.0 else minf(shop_width, width)
 
 
 func top() -> float:
@@ -159,6 +186,7 @@ func _rebuild() -> void:
 		_lights.name = "Lights"
 		add_child(_lights, false, Node.INTERNAL_MODE_FRONT)
 	_mesh_node.mesh = mesh
+	_mesh_node.visible = not cut_away
 	for child in _lights.get_children():
 		child.queue_free()
 	for spot in _light_spots:
@@ -272,15 +300,16 @@ func _shopfront(m: MeshKit, x0: float, x1: float, closed: bool) -> void:
 		ops.append({x = x0 + PW, y = 0.0, w = x1 - x0 - 2 * PW, h = 2.6, tex = "t_shutter", kind = "shutter",
 				inset = 0.06, reveal = "metal-dark"})
 	else:
+		var dw := OPEN_DOOR_W if interior else 1.0
 		var dx := x0 + (door_offset if door_offset >= 0.0 else (x1 - x0) * 0.55)
-		dx = clampf(dx, x0 + PW, x1 - PW - 1.0)
-		ops.append({x = dx, y = 0.0, w = 1.0, h = 2.2, tex = "t_shop_door", kind = "door", inset = 0.45,
-				floor = "stone", reveal = "paint-green"})
-		var interior := ("e_shop_" if shop_open else "t_shop_") + shop_interior
-		for span: Vector2 in [Vector2(x0 + PW, dx - 0.15), Vector2(dx + 1.15, x1 - PW)]:
+		dx = clampf(dx, x0 + PW, x1 - PW - dw)
+		ops.append({x = dx, y = 0.0, w = dw, h = 2.2, tex = "t_shop_door", kind = "door", inset = 0.45,
+				floor = "stone", reveal = "paint-green", open = interior})
+		var backdrop := ("e_shop_" if shop_open else "t_shop_") + shop_interior
+		for span: Vector2 in [Vector2(x0 + PW, dx - 0.15), Vector2(dx + dw + 0.15, x1 - PW)]:
 			if span.y - span.x > 0.6:
-				ops.append({x = span.x, y = 0.55, w = span.y - span.x, h = 2.15, tex = interior, kind = "shopwindow",
-						inset = 0.12, mullion = 0.5 if span.y - span.x > 2.4 else -1.0})
+				ops.append({x = span.x, y = 0.55, w = span.y - span.x, h = 2.15, tex = backdrop, kind = "shopwindow",
+						inset = 0.12, mullion = 0.5 if span.y - span.x > 2.4 else -1.0, open = interior})
 				if shop_open:
 					_light_spots.append(Vector3((span.x + span.y) / 2.0, 2.0, 0.8))
 	_facade(m, x0, x1, 0.0, SHOP_H, "paint-green", ops)
@@ -300,7 +329,13 @@ func _shopfront(m: MeshKit, x0: float, x1: float, closed: bool) -> void:
 	if closed:
 		m.box(Vector3(x0 + PW, 2.6, 0), Vector3(x1 - PW, 2.9, 0.22), "metal-dark")  # shutter box
 	else:
-		m.box(Vector3(x0 + PW, 0, 0), Vector3(x1 - PW, 0.12, 0.03), "stone", ["back"])  # plinth
+		for o: Dictionary in ops:  # plinth, broken by a door you can walk through
+			if o.kind == "door" and o.open:
+				m.box(Vector3(x0 + PW, 0, 0), Vector3(o.x, 0.12, 0.03), "stone", ["back"])
+				m.box(Vector3(o.x + o.w, 0, 0), Vector3(x1 - PW, 0.12, 0.03), "stone", ["back"])
+				break
+		if not interior:
+			m.box(Vector3(x0 + PW, 0, 0), Vector3(x1 - PW, 0.12, 0.03), "stone", ["back"])  # plinth
 	if awning and not closed:
 		var ax1 := minf(x0 + 4.4, x1 - 0.4)
 		m.quad(Vector3(x0 + 0.4, 2.75, 1.3), Vector3(ax1, 2.75, 1.3), Vector3(ax1, 3.05, 0.14), Vector3(x0 + 0.4, 3.05, 0.14), "paint-green")
@@ -346,7 +381,8 @@ func _opening(m: MeshKit, o: Dictionary, wall_mat: String) -> void:
 	m.quad(Vector3(x + w, y, -d), Vector3(x + w, y, 0), Vector3(x + w, y + h, 0), Vector3(x + w, y + h, -d), reveal)
 	m.quad(Vector3(x, y + h, -d), Vector3(x + w, y + h, -d), Vector3(x + w, y + h, 0), Vector3(x, y + h, 0), reveal)  # head
 	m.quad(Vector3(x, y, 0), Vector3(x + w, y, 0), Vector3(x + w, y, -d), Vector3(x, y, -d), o.get("floor", reveal))
-	m.quad(Vector3(x, y, -d), Vector3(x + w, y, -d), Vector3(x + w, y + h, -d), Vector3(x, y + h, -d), o.tex, MeshKit.FILL)
+	if not o.get("open", false):  # the door or backdrop at the back of the opening
+		m.quad(Vector3(x, y, -d), Vector3(x + w, y, -d), Vector3(x + w, y + h, -d), Vector3(x, y + h, -d), o.tex, MeshKit.FILL)
 	match o.kind:
 		"window":
 			const F := 0.05  # 2-3 texel frame

@@ -118,6 +118,18 @@ func settle(new_day: int) -> void:
 	_creep()
 
 
+## For testing without the clock (Stories.timeless): applies the outcome of
+## the situation just played at once, as if a night had passed, with the
+## color already at its new size, and frees the day so the next situation can
+## play right away.
+func settle_now(day: int) -> void:
+	settle(day)
+	patch = maxf(patch, patch_target())
+	if state == State.CONTRIBUTING and has_contribution_patch():
+		contribution_patch = CONTRIBUTION_PATCH
+	_played_day = NONE
+
+
 ## How far the story's color is headed at its state. An optional story
 ## colors its own spot, no further than a Trusting patch.
 func patch_target() -> float:

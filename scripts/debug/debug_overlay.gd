@@ -7,6 +7,8 @@ extends CanvasLayer
 ##   overnight. Pressed again in the same spot, it grows to the next story
 ##   state's size (6, 20, then 50 m). Clear removes them.
 ## - The Clock, with buttons to jump an hour or sleep.
+## - Timeless: residents always out and situations open at any hour, each
+##   outcome applied as soon as it ends (Stories.timeless).
 
 ## Pressing Spread here this close to the last patch grows it.
 const SAME_SPOT := 3.0
@@ -122,6 +124,12 @@ func _build_ui() -> void:
 	sleep.text = "Sleep"
 	sleep.pressed.connect(func() -> void: Clock.sleep())
 	row.add_child(sleep)
+
+	var timeless := CheckBox.new()
+	timeless.text = "Timeless (no hours, no train)"
+	timeless.button_pressed = Stories.timeless
+	timeless.toggled.connect(func(on: bool) -> void: Stories.timeless = on)
+	box.add_child(timeless)
 
 	var hint := Label.new()
 	hint.text = "F1 to hide"
