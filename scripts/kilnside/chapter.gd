@@ -10,6 +10,8 @@ enum Mode { LOADING, TITLE, INTRO, FREE, MAP, FESTIVAL, END }
 var mode := Mode.LOADING
 var town := District.new()
 var guide := Guide.new()
+var neighbours := preload("res://scripts/kilnside/neighbours.gd").new()
+var audio := preload("res://scripts/kilnside/soundscape.gd").new()
 var save := Save.new()
 var _saved: ConfigFile
 var _skip := false
@@ -39,6 +41,10 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	town.build(level)
+	add_child(audio)
+	audio.setup(player)
+	add_child(neighbours)
+	neighbours.setup(town.art,$TalkUI)
 	add_child(guide)
 	guide.start.connect(_start)
 	guide.menu.connect(_map)
@@ -152,6 +158,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	town.cut_away(player.global_position,camera_rig.camera)
+	audio.update(delta,player,mode in [Mode.FESTIVAL,Mode.END])
+	neighbours.update(delta,player.position,mode == Mode.FREE)
 	_light()
 	if mode != Mode.FREE:
 		return

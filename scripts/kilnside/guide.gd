@@ -98,9 +98,11 @@ func flash(words: String) -> void:
 	_generation += 1
 	var current := _generation
 	message.text = words
-	await get_tree().create_timer(4).timeout
-	if _generation == current:
-		message.text = ""
+	var expiry := create_tween()
+	expiry.tween_interval(4.0)
+	expiry.tween_callback(func():
+		if _generation == current:
+			message.text = "")
 
 
 func title(saved: ConfigFile, ready: bool) -> void:

@@ -41,6 +41,7 @@ var spot: SituationSpot
 var _audio: AudioStreamPlayer3D
 var _playing := false
 var _heard := false
+var _repeat := 0.0
 var _still := 0.0
 var _hero: Player
 var _captions: Captions
@@ -98,7 +99,12 @@ func _process(delta: float) -> void:
 		_audio.global_position = _source().global_position
 		var d := _hero.global_position.distance_to(global_position)
 		heard = d <= (listen_radius if is_listening() else hear_radius)
-		_audio.volume_db = listen_boost_db if is_listening() else 0.0
+		_audio.volume_db = -15.0 + (listen_boost_db if is_listening() else 0.0)
+		_repeat -= delta
+		if heard and cue.sound and _repeat <= 0.0 and Clock.is_running() and DisplayServer.get_name() != "headless":
+			_audio.stream = cue.sound
+			_audio.play()
+			_repeat = 8.0
 	if heard != _heard:
 		_heard = heard
 		_show(cue if heard else null)
@@ -132,9 +138,7 @@ func _set_playing(on: bool, cue: StoryCue) -> void:
 			resident.idle(clip)
 		elif not cue.behavior.is_empty():
 			push_warning("CuePlayer: no clip for behavior '%s'" % cue.behavior)
-		if cue.sound:
-			_audio.stream = cue.sound
-			_audio.play()
+		_repeat = 0.0
 	else:
 		# Hand the resident back: the opening (or their routine) takes over.
 		if not spot.running:
