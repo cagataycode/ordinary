@@ -1,15 +1,22 @@
 # Implementation Plan
 
-Last updated: 2026-12-07. Goes with [design.md](design.md).
+## Playable chapter · 2026-12-22
 
-## Where we are
+`scenes/kilnside.tscn` starts the game. It extends the original street
+scene with a connected neighbourhood, a street index, a timed work week,
+saved days and a final walk. The 16 three-step stories and four optional
+encounters live in `data/stories/`. See [development](development.md)
+for the full playthrough and the macOS export.
 
-- Godot 4.6.3, Forward+, rendering at 640×360 with integer scaling. Baseline commit made.
-- Camera rig: orthographic, rotates in 45° steps, snaps to whole pixels, zoom levels 7.5 / 10 / 14, pitch −25°.
-- Toon shader (banded light, grain at 48 cells per meter), outline post-process, and color per spot from the color map.
-- The main scene's level is the generated shopping street block; the navmesh bakes at runtime. The hero is a rigged character, moved by click-to-move only so far.
-- Built and tested: the Clock, story data and story rules, and spreading color (72 tests pass).
-- Not yet playable: `data/stories/` is empty (the slice's stories exist only in [the stories doc](stories/shopping-street-and-transit-hub.md)), and there are no situations, dialogue or hero verbs in the world.
+The chapter uses a compressed 130 × 119 m street plan in
+`scripts/kilnside/plan.gd` with a single navigation mesh. Characters walk at
+4 m/s and hurry at 5.6 m/s. The laundrette and bakery have walk-in rooms.
+The other meetings play on the streets. Some actions use written stage
+directions and shared clips. Street sounds and music are synthesized.
+The larger layout in [Kilnside](kilnside.md) and the original production
+backlog below describe the design targets.
+
+## Original implementation notes · 2026-12-07
 
 ## Strategy
 

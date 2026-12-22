@@ -19,15 +19,30 @@ things change, and color slowly comes back to the streets around the
 people you've reached. Nobody gets graded, and you don't have to reach
 everyone.
 
-## Playing
+## Playing Kilnside
 
-- **Click** the ground to walk there; **double-click** to hurry.
+Open **Kilnside.app** on macOS, or run `tools/godot.sh --path .` from the
+project folder with Godot 4.6.3 installed. Press Enter to start, continue, or skip the opening.
+
+- **M** opens a street map. Click an address to walk there. A meeting on
+  the way can interrupt the walk.
+- **Wait** passes half an hour. The map offers shorter and longer waits.
+  Weekdays, the 8:20 train takes you to work. You return at 17:30.
+- **Home** walks you back to Pottery Row. You can sleep from 18:00.
+  At 3 in the morning you go home automatically.
+- **Click** the ground to walk there. **Double-click** to hurry.
 - **Click a person** to walk up to them, or a bench to sit down.
 - **Press and hold on yourself** to wait while time passes.
 - **Hold Tab** (or the right mouse button) to see who's around to talk to.
-- **Space** stops. **Q** and **E** turn the camera; the **mouse wheel** zooms.
+- **Space** stops. **Q** and **E** turn the camera. The **mouse wheel** zooms.
 - In a conversation, click the speech bubble or press **Enter** to go on,
   and pick what to do with a click or the number keys. To leave, just walk
   away.
 
-The game is early in development, with one street to explore so far.
+The game saves after encounters, waits, nights and the train home. A
+conversation changes what happens the next day. Try returning at a different
+hour, especially if someone just nods. There is no last day.
+
+Spend time with people in all four parts of the map. One morning your route
+will change. Follow the lanterns to the end of the chapter. You can watch
+that walk again or start a new game from the title screen.
