@@ -1,14 +1,37 @@
 extends "res://scripts/main.gd"
+## Runs the playable chapter. The isolated street scene stays available for
+## art captures and tests without loading a player's save.
 const Plan = preload("res://scripts/kilnside/plan.gd")
 const District = preload("res://scripts/kilnside/district.gd")
+const Save = preload("res://scripts/kilnside/save.gd")
+const Guide = preload("res://scripts/kilnside/guide.gd")
+
+enum Mode { LOADING, TITLE, INTRO, FREE, MAP, FESTIVAL, END }
+var mode := Mode.LOADING
 var town := District.new()
+var guide := Guide.new()
+var save := Save.new()
+var _saved: ConfigFile
+var _skip := false
+var _actors: Array[GeometryInstance3D] = []
+var _light_hour := -1
+var _cast: Array[CharacterModel] = []
 
 
 func _enter_tree() -> void:
 	Stories.timeless = false
+	Stories.book = StoryBook.from_folder(Stories.FOLDER)
+	Stories.traits = HeroTraits.new()
+	Stories.situations_started = 0
+	Clock.hold(&"chapter")
+	Clock.set_time(0,GameTime.WEEKDAY_WAKE)
+	$HeroRoutine.manual_start = true
+	$HeroRoutine.suspended = true
 	for path in ["Area/Street","Area/EastStreet","Area/Junction","Area/BendStreet","Home","Laundrette","Lyles","Halt"]:
 		$Level.get_node(path).free()
-	$Player.position = Plan.point("home") + Vector3.UP*0.05
+	# Keep close to the navmesh at the tight corners between terraces.
+	$Player/NavigationAgent3D.path_desired_distance = 0.18
+	$Player.position = Vector3(3,0.05,4)
 	$CameraRig.yaw_degrees = 25
 	$CameraRig.pitch_degrees = -33
 	$CameraRig.zoom_index = 1
@@ -16,9 +39,313 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	town.build(level)
+	add_child(guide)
+	guide.start.connect(_start)
+	guide.menu.connect(_map)
+	guide.visit.connect(visit)
+	guide.wait_for.connect(wait_for)
+	guide.home.connect(go_home)
+	guide.skip.connect(func(): _skip = true)
+	guide.replay.connect(_festival)
+	Clock.day_started.connect(_morning)
+	routine.returned_from_work.connect(checkpoint)
+	for spot: SituationSpot in town.spots.values():
+		spot.completed.connect(_after_encounter)
+	for mesh in player.character.find_children("*","GeometryInstance3D",true,false):
+		_actors.append(mesh)
+	_color_hero(0)
+	_transition(Mode.LOADING)
+	guide.title(null,false)
 	super._ready()
+	await level.bake_finished
+	var map := level.get_world_3d().navigation_map
+	while NavigationServer3D.map_get_closest_point(map,Plan.point("home")).distance_to(Plan.point("home")) > 1:
+		await get_tree().physics_frame
+	_saved = save.read()
+	_transition(Mode.TITLE)
+	guide.title(_saved,true)
+
+
+func _transition(next: Mode) -> void:
+	mode = next
+	guide.clear()
+	var free := mode == Mode.FREE
+	if free:
+		Clock.release(&"chapter")
+	else:
+		Clock.hold(&"chapter")
+	Clock.waiting = false
+	_press_on_hero = -1
+	camera_rig.set_process_unhandled_input(free)
+	routine.suspended = not free
+	$Hud.visible = free
+	$TalkUI.visible = free
+	$Captions.visible = free
+	guide.toolbar.visible = free
+	for spot: SituationSpot in town.spots.values():
+		spot.available = free
+	if not free:
+		player.stop()
+		click_marker.hide()
+
+
+func _start(resume: bool) -> void:
+	if mode != Mode.TITLE:
+		return
+	if resume and _saved:
+		player.position = save.restore(_saved,town.spots)
+		town.refresh(Clock.day)
+		$ColorSpread.repaint()
+		if Stories.book.ready_for_festival():
+			_festival()
+		else:
+			_transition(Mode.FREE)
+			if Clock.minute < GameTime.OUT_OF_DOOR:
+				routine.wake(Clock.day)
+		return
+	_transition(Mode.INTRO)
+	_skip = false
+	for day in ["Monday","Tuesday","Wednesday"]:
+		for leg in [[390,"home",Vector3(-17,0,-30)],[496,"halt",Vector3(40,0,-49)],[1060,"kiln_road",Vector3(-10,0,7)]]:
+			if _skip:
+				break
+			Clock.set_time(0,leg[0])
+			guide.scene_card(day + "    " + GameTime.format(leg[0]))
+			_place_hero(Plan.point(leg[1]))
+			player.move_to(leg[2],true)
+			await _pause(0.7 if day == "Monday" else 0.4)
+	Clock.set_time(0,GameTime.WEEKDAY_WAKE)
+	_place_hero(Plan.point("home"))
+	_transition(Mode.FREE)
+	checkpoint()
+	await routine.wake(0)
+	guide.flash("M opens the street map. Click a place to walk there.")
+
+
+func _place_hero(point: Vector3) -> void:
+	player.stop()
+	player.position = point+Vector3.UP*0.05
+	camera_rig.snap_to_target()
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT and _press_on_hero >= 0:
+		_release()
+	var key := event as InputEventKey
+	if not key or not key.pressed or key.echo:
+		return
+	if key.keycode in [KEY_ENTER,KEY_KP_ENTER] and mode == Mode.TITLE:
+		_start(_saved != null)
+	elif key.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_ESCAPE] and mode in [Mode.INTRO,Mode.FESTIVAL]:
+		_skip = true
+	elif key.keycode in [KEY_M,KEY_ESCAPE] and mode in [Mode.MAP, Mode.FREE] and not $TalkUI.is_showing():
+		_map()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if mode == Mode.FREE and not routine.is_busy():
+		super._unhandled_input(event)
 
 
 func _process(delta: float) -> void:
-	super._process(delta)
 	town.cut_away(player.global_position,camera_rig.camera)
+	_light()
+	if mode != Mode.FREE:
+		return
+	guide.toolbar.visible = not routine.is_busy()
+	var talking := $TalkUI.is_showing() as bool
+	guide.update_hud(player.position,talking)
+	if routine.is_busy() or talking:
+		click_marker.hide()
+		_press_on_hero = -1
+		return
+	super._process(delta)
+
+
+func _light() -> void:
+	var hour := 22 if mode in [Mode.LOADING,Mode.TITLE] else GameTime.hour(Clock.minute)
+	if hour == _light_hour:
+		return
+	_light_hour = hour
+	var daylight := clampf(minf(hour-5,21-hour)/3.0,0,1)
+	var sun: DirectionalLight3D = $Moon
+	sun.light_energy = lerpf(0.42,1.25,daylight)
+	sun.light_color = Color("a6b5ec").lerp(Color("ffdda5"),daylight)
+	var env: Environment = $WorldEnvironment.environment
+	env.ambient_light_color = Color("8384bc").lerp(Color("c3ccde"),daylight)
+
+
+func _can_plan() -> bool:
+	return mode == Mode.MAP or (mode == Mode.FREE and not routine.is_busy() and Clock.is_running())
+
+
+func _map() -> void:
+	if not _can_plan():
+		return
+	if mode == Mode.MAP:
+		_transition(Mode.FREE)
+	else:
+		_transition(Mode.MAP)
+		guide.show_map(player.position)
+
+
+func visit(address: String) -> void:
+	if not _can_plan():
+		return
+	if mode == Mode.MAP:
+		_transition(Mode.FREE)
+	if address == "lyles" and not town.art.shutter_panel.visible:
+		address = "bakery"
+	move_player_to(Plan.point(address),true)
+
+
+func wait_for(minutes: int) -> void:
+	if not _can_plan():
+		return
+	if mode == Mode.MAP:
+		_transition(Mode.FREE)
+	player.stop()
+	click_marker.hide()
+	var until := mini(Clock.minute+minutes,GameTime.LATEST)
+	if not Clock.is_weekend() and Clock.minute < GameTime.TRAIN_OUT:
+		until = mini(until,GameTime.TRAIN_OUT)
+	for spot: SituationSpot in town.spots.values():
+		var s := spot.state()
+		if not s.can_play(Clock.day) or player.position.distance_to(spot.position)>10:
+			continue
+		for window in s.situation().windows:
+			if GameTime.on_day(window.days,Clock.day) and window.start_minute()>Clock.minute:
+				until = mini(until,window.start_minute())
+	Clock.advance(until-Clock.minute)
+	if mode == Mode.FREE and not routine.is_busy():
+		checkpoint()
+
+
+func go_home() -> void:
+	if not _can_plan():
+		return
+	if mode == Mode.MAP:
+		_transition(Mode.FREE)
+	if not GameTime.can_sleep(Clock.minute):
+		guide.flash("Too early for bed. Come home after 18:00.")
+	click_marker.hide()
+	routine.go_home()
+
+
+func _after_encounter() -> void:
+	if mode == Mode.FREE and not routine.is_busy():
+		if checkpoint():
+			guide.flash("Saved   •   Come back another day.")
+
+
+func checkpoint() -> bool:
+	if save.write(player.position,town.spots) != OK:
+		guide.flash("Couldn't write the save file.")
+		return false
+	return true
+
+
+func _morning(_day: int) -> void:
+	_place_hero(Plan.point("home"))
+	checkpoint()
+	if Stories.book.ready_for_festival():
+		_festival()
+
+
+func _pause(seconds: float) -> void:
+	while not _skip and seconds > 0:
+		await get_tree().process_frame
+		seconds -= get_process_delta_time()
+
+
+func _walk(point: Vector3) -> void:
+	if _skip:
+		return
+	player.move_to(point,true)
+	var timeout := 12.0
+	while player.is_moving() and not _skip and timeout > 0:
+		await get_tree().process_frame
+		timeout -= get_process_delta_time()
+	if player.position.distance_to(point) > 1:
+		_place_hero(point)
+
+
+func _color_hero(amount: float) -> void:
+	for mesh in _actors:
+		mesh.set_instance_shader_parameter(&"hero_colour",amount)
+
+
+func _festival() -> void:
+	_transition(Mode.FESTIVAL)
+	_skip = false
+	var art := town.art
+	art.festival.hide()
+	_color_hero(0)
+	for spot: SituationSpot in town.spots.values():
+		spot.set_process(false)
+		spot.resident.hide()
+	_cast.clear()
+	for s in Stories.book.all():
+		if s.story.required and s.is_done():
+			_cast.append(town.spots[s.story.id].resident)
+	# Four Accepting neighbours in each district can also bring this day.
+	if _cast.is_empty():
+		for s in Stories.book.all():
+			if s.story.required and s.state == StoryState.State.ACCEPTING:
+				_cast.append(town.spots[s.story.id].resident)
+	Clock.set_time(Clock.day,7*60)
+	_place_hero(Vector3(-17,0,5))
+	guide.scene_card("Before nine" if Clock.is_weekend() else "The 8:20")
+	await _walk(Vector3(0,0,10))
+	Clock.set_time(Clock.day,GameTime.TRAIN_OUT)
+	art.train.position.x = -12
+	await _walk(Vector3(6,0,18))
+	await _pause(1.0)
+	Clock.set_time(Clock.day,20*60+45)
+	art.festival.show()
+	var route := Curve3D.new()
+	for p in [Vector3(-33,0,58),Vector3(-33,0,12),Vector3(-7,0,12),Vector3(5,0,25),Vector3(9,0,26)]:
+		route.add_point(p)
+	var length := route.get_baked_length()
+	for i in _cast.size():
+		var along := length*(i+0.5)/_cast.size()
+		var p := route.sample_baked(along)
+		var side := (route.sample_baked(along+0.2)-p).normalized().cross(Vector3.UP)
+		var actor := _cast[i]
+		actor.position = p+side*(1.9 if i%2 else -1.9)
+		actor.look_at(p,Vector3.UP,true)
+		actor.show()
+		actor.idle()
+		if not actor.has_node("Lantern"):
+			var lantern := art.box(actor,Vector3(0.38,1.0,0.23),Vector3(0.24,0.38,0.24),"ember")
+			lantern.name = "Lantern"
+	_place_hero(route.get_point_position(0))
+	guide.scene_card("Embankment Walk    /    Kiln Square")
+	var along := 0.0
+	while not _skip and along < length:
+		along = minf(along+4,length)
+		await _walk(route.sample_baked(along))
+		_color_hero(floorf(along/length*_cast.size()+0.5)/_cast.size())
+	_place_hero(route.get_point_position(route.point_count-1))
+	_color_hero(1)
+	player.face(Vector3(10,0,28))
+	camera_rig.set_zoom(0)
+	for i in mini(_cast.size(),6):
+		var a := PI*i/maxf(1,mini(_cast.size(),6)-1)
+		var actor := _cast[i]
+		actor.position = player.position+Vector3(2.6*cos(a),0,-2*sin(a)-0.25)
+		actor.look_at(player.position,Vector3.UP,true)
+	guide.clear()
+	await _pause(2)
+	_transition(Mode.END)
+	guide.finish()
+
+
+func _exit_tree() -> void:
+	Clock.release(&"chapter")
+	Clock.release(&"work")
+	Clock.release(&"talk")
+	Clock.waiting = false

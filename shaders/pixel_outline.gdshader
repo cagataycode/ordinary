@@ -168,6 +168,8 @@ void fragment() {
 		ALBEDO = strain > 0
 			? grade_strained(color, float(strain))
 			: grade(color, max(float(state) / 3.0, color_floor));
+	} else if (raw_depth > 0.0 && roughness < 0.8) {
+		ALBEDO = roughness < 0.65 ? saturate_to(color, 0.0) : grade(color, 1.0);
 	} else {
 		float amount = 0.0;
 		if (color_map_rect.z > 0.0) {

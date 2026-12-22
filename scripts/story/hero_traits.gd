@@ -42,3 +42,12 @@ func voices() -> Array[int]:
 	found.sort_custom(func(a: int, b: int) -> bool:
 		return uses(a) > uses(b) or (uses(a) == uses(b) and a < b))
 	return found
+
+
+func snapshot() -> Dictionary:
+	return {uses=_uses.duplicate(), pending=_pending.duplicate()}
+
+
+func restore(data: Dictionary) -> void:
+	_uses.assign(data.uses)
+	_pending.assign(data.pending)

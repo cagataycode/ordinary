@@ -22,6 +22,10 @@ extends CanvasLayer
 ## Off in the test scenes that reuse main.tscn (scenes/tests/), so the hero
 ## stays where the scene puts them and no card covers the shot.
 @export var enabled := true
+## The chapter owns the opening and the last morning.
+var manual_start := false
+var suspended := false
+signal returned_from_work
 
 const HOME := &"home"
 const HALT := &"halt"
@@ -55,10 +59,14 @@ func _ready() -> void:
 		return
 	Clock.minute_passed.connect(_on_minute)
 	Clock.jumped.connect(func(_from: int, _to: int) -> void: _glance())
-	Clock.day_started.connect(func(day: int) -> void: _wake.call_deferred(day))
+	Clock.day_started.connect(func(day: int) -> void:
+		_going_home = false
+		_last_glance = -1000
+		wake.call_deferred(day))
 	player.destination_reached.connect(_on_arrived)
 	# The first morning: the game starts at waking.
-	_wake.call_deferred(Clock.day)
+	if not manual_start:
+		wake.call_deferred(Clock.day)
 
 
 ## Walks the hero to their front door; from 18:00 they go in and sleep.
@@ -72,7 +80,7 @@ func go_home() -> void:
 		player.stop()
 		_on_arrived()
 		return
-	player.move_to(home.global_position)
+	player.move_to(home.global_position, true)
 
 
 ## Turns off every routine under `root` before it enters the tree.
@@ -104,7 +112,7 @@ func _on_arrived() -> void:
 	if not _going_home:
 		return
 	_going_home = false
-	if GameTime.can_sleep(Clock.minute):
+	if GameTime.can_sleep(Clock.minute) and player.global_position.distance_to(place(HOME).global_position) < 1.0:
 		_sleep()
 
 
@@ -114,7 +122,11 @@ func _sleep() -> void:
 	Clock.sleep()  # day_started puts the hero back out in the morning.
 
 
-func _wake(day: int) -> void:
+func wake(day: int) -> void:
+	if suspended:
+		_card.visible = false
+		_busy = false
+		return
 	if day != Clock.day or Stories.timeless:
 		return
 	_busy = true
@@ -139,7 +151,7 @@ func _wake(day: int) -> void:
 
 
 func _on_minute(minute: int) -> void:
-	if Stories.timeless:
+	if suspended or Stories.timeless:
 		return
 	if GameTime.train_due(Clock.day, minute) and _gone_day != Clock.day:
 		_catch_train()
@@ -150,16 +162,18 @@ func _on_minute(minute: int) -> void:
 func _catch_train() -> void:
 	_gone_day = Clock.day
 	_busy = true
+	Clock.waiting = false
+	Clock.hold(&"work")
 	_going_home = false
 	for spot: SituationSpot in get_tree().get_nodes_in_group(&"situation_spots"):
 		spot.abandon()
 	await _fade_to("The 8:20.")
 	player.stop()
-	Clock.hold(&"work")
 	Clock.set_time(Clock.day, GameTime.TRAIN_BACK)
 	await get_tree().create_timer(WORK_SECONDS).timeout
 	_put_hero(HALT)
 	Clock.release(&"work")
+	returned_from_work.emit()
 	_card_label.text = ""
 	await _fade_from()
 

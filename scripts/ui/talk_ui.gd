@@ -82,6 +82,11 @@ func _ready() -> void:
 	root.add_child(_choices)
 
 	_direction = Label.new()
+	_direction.mouse_filter = Control.MOUSE_FILTER_STOP
+	_direction.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_advanced = true
+			_direction.accept_event())
 	_direction.add_theme_color_override(&"font_color", Color(0.78, 0.78, 0.84))
 	_direction.add_theme_color_override(&"font_outline_color", Color(0.05, 0.05, 0.08))
 	_direction.add_theme_constant_override(&"outline_size", 3)
@@ -267,7 +272,7 @@ func _place() -> void:
 		var b: PanelContainer = _passing[anchor]
 		# A conversation's bubble over the same person takes its place.
 		b.visible = is_instance_valid(anchor) and anchor.is_visible_in_tree() \
-				and not (_bubble.visible and _bubble_anchor == anchor)
+				and not is_showing()
 		if b.visible:
 			# Off screen, it holds on to the edge and points toward them.
 			var head := cam.unproject_position(anchor.global_position + Vector3.UP * HEAD)

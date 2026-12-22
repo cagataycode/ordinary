@@ -23,6 +23,8 @@ uniform float emission_energy = 1.0;
 // state × 3 + strain. The outline pass reads it back from the roughness
 // buffer and grades them by it instead of by the color map. -1: not a resident.
 instance uniform int person_code = -1;
+// The last walk brings colour back from the hero's boots upwards.
+instance uniform float hero_colour = -1.0;
 
 varying vec3 world_pos;
 
@@ -41,7 +43,10 @@ void fragment() {
 	ALBEDO = albedo.rgb * texture(albedo_texture, UV).rgb * (1.0 + n * grain);
 	EMISSION = emission * texture(emission_texture, UV).rgb * emission_energy;
 	ROUGHNESS = 1.0;
-	if (person_code >= 0) {
+	if (hero_colour >= 0.0) {
+		ROUGHNESS = world_pos.y < mix(-0.15, 2.2, hero_colour) ? 0.72 : 0.58;
+		SPECULAR = 0.0;
+	} else if (person_code >= 0) {
 		// Roughness carries the code; no specular, so it changes nothing else.
 		ROUGHNESS = (float(person_code) + 0.5) / 32.0;
 		SPECULAR = 0.0;

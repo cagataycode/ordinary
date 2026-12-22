@@ -82,7 +82,7 @@ func _process(_delta: float) -> void:
 	var taken: Array[Rect2] = _talk.passing_rects() if _talk else []
 	for source: Node3D in _lines.keys():
 		var label: Label = _lines[source]
-		label.visible = enabled and cam != null and is_instance_valid(source)
+		label.visible = enabled and (not _talk or not _talk.is_showing()) and cam != null and is_instance_valid(source)
 		if not label.visible:
 			continue
 		var at := cam.unproject_position(source.global_position + Vector3.UP * ABOVE)

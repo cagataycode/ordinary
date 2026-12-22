@@ -177,3 +177,23 @@ func describe() -> String:
 	if strain > 0:
 		text += ", strain %d" % strain
 	return text
+
+
+func snapshot() -> Dictionary:
+	return {
+		state=state, strain=strain, cool=cool, since=contributing_since,
+		patch=patch, contribution=contribution_patch, creep=_creep_from,
+		played=_played_day, pending=_pending,
+	}
+
+
+func restore(data: Dictionary) -> void:
+	state = data.state as State
+	strain = data.strain
+	cool = data.cool
+	contributing_since = data.since
+	patch = data.patch
+	contribution_patch = data.contribution
+	_creep_from = data.creep
+	_played_day = data.played
+	_pending = data.pending

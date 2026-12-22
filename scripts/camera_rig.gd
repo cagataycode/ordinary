@@ -74,3 +74,9 @@ func _update_camera() -> void:
 	local.y = snappedf(local.y, texel)
 
 	camera.global_transform = Transform3D(basis, basis * local)
+
+
+## Skip interpolation across a cut in the daily routine.
+func snap_to_target() -> void:
+	_focus = target.global_position
+	_update_camera()
