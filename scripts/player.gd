@@ -166,7 +166,9 @@ func _physics_process(delta: float) -> void:
 		horizontal = steering * (move_speed if hurrying else move_speed * 0.62)
 		model.rotation.y = lerp_angle(model.rotation.y, atan2(steering.x, steering.z), 1.0 - exp(-turn_sharpness * delta))
 	elif _moving:
-		if _follow and is_instance_valid(_follow):
+		# Re-baking a path each tick can alternate between two equally
+		# short corners, especially on the way out of the basin.
+		if is_instance_valid(_follow) and agent.target_position.distance_to(_follow.global_position) > 0.15:
 			agent.target_position = _follow.global_position
 		var close_enough := _follow != null and \
 				global_position.distance_to(_follow.global_position) <= _follow_distance
