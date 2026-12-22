@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="StoryDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/story_def.gd" id="story_def"]
+[ext_resource type="Script" path="res://scripts/story/time_window.gd" id="time_window"]
+[ext_resource type="Script" path="res://scripts/story/story_cue.gd" id="story_cue"]
+[ext_resource type="Script" path="res://scripts/story/routine_entry.gd" id="routine_entry"]
+[ext_resource type="Script" path="res://scripts/story/situation_def.gd" id="situation_def"]
+[ext_resource type="Script" path="res://scripts/story/situation_option.gd" id="situation_option"]
+
+[sub_resource type="Resource" id="cue"]
+script = ExtResource("story_cue")
+behavior = &"arms_folded"
+line = "Caught something!"
+caption = "Wire scrapes stone"
+
+[sub_resource type="Resource" id="hours_0"]
+script = ExtResource("time_window")
+start = "15:00"
+end = "22:30"
+
+[sub_resource type="Resource" id="routine_0"]
+script = ExtResource("routine_entry")
+window = SubResource("hours_0")
+place = &"canal"
+activity = &"arms_folded"
+
+[sub_resource type="Resource" id="step_1_stay"]
+script = ExtResource("situation_option")
+kind = 0
+hero_act = &"lend_hand"
+lines = PackedStringArray("(You pull together and it rattles onto the bank.)", "Drainage, wheels... I could grow beans in that.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_1_wrong"]
+script = ExtResource("situation_option")
+kind = 2
+label = "Just cut it loose."
+lines = PackedStringArray("And catch it tomorrow?")
+outcome = 3
+
+[sub_resource type="Resource" id="step_1_leave"]
+script = ExtResource("situation_option")
+kind = 3
+lines = PackedStringArray("(Another day, perhaps.)")
+outcome = 3
+
+[sub_resource type="Resource" id="step_1"]
+script = ExtResource("situation_def")
+title = "A big one"
+place = &"canal"
+windows = Array[ExtResource("time_window")]([SubResource("hours_0")])
+length_minutes = 30
+wrong_answer = 0
+opening = PackedStringArray("(A shopping trolley surfaces. The rope slips.)", "Catch the other end!")
+strained_opening = PackedStringArray("(A shopping trolley surfaces. The rope slips.)", "Catch the other end!")
+options = Array[ExtResource("situation_option")]([SubResource("step_1_stay"), SubResource("step_1_wrong"), SubResource("step_1_leave")])
+
+[resource]
+script = ExtResource("story_def")
+id = &"trolley"
+resident = "The angler"
+area = &"school_waterfront"
+place = &"canal"
+required = false
+cue = SubResource("cue")
+routine = Array[ExtResource("routine_entry")]([SubResource("routine_0")])
+situations = Array[ExtResource("situation_def")]([SubResource("step_1")])

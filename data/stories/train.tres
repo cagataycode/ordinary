@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="StoryDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/story_def.gd" id="story_def"]
+[ext_resource type="Script" path="res://scripts/story/time_window.gd" id="time_window"]
+[ext_resource type="Script" path="res://scripts/story/story_cue.gd" id="story_cue"]
+[ext_resource type="Script" path="res://scripts/story/routine_entry.gd" id="routine_entry"]
+[ext_resource type="Script" path="res://scripts/story/situation_def.gd" id="situation_def"]
+[ext_resource type="Script" path="res://scripts/story/situation_option.gd" id="situation_option"]
+
+[sub_resource type="Resource" id="cue"]
+script = ExtResource("story_cue")
+behavior = &"arms_folded"
+line = "One more night."
+caption = "The last train doors beep"
+
+[sub_resource type="Resource" id="hours_0"]
+script = ExtResource("time_window")
+start = "22:40"
+end = "23:05"
+
+[sub_resource type="Resource" id="routine_0"]
+script = ExtResource("routine_entry")
+window = SubResource("hours_0")
+place = &"platform"
+activity = &"arms_folded"
+
+[sub_resource type="Resource" id="step_1_stay"]
+script = ExtResource("situation_option")
+kind = 0
+hero_act = &"sit"
+lines = PackedStringArray("(You sit until the doors close.)", "Tomorrow, then.", "(He lifts the holdall.)", "Last box tomorrow.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_1_wrong"]
+script = ExtResource("situation_option")
+kind = 2
+label = "You should get on. You can't keep coming back."
+lines = PackedStringArray("No.", "(The doors close.)")
+outcome = 3
+
+[sub_resource type="Resource" id="step_1_leave"]
+script = ExtResource("situation_option")
+kind = 3
+lines = PackedStringArray("(Another day, perhaps.)")
+outcome = 3
+
+[sub_resource type="Resource" id="step_1"]
+script = ExtResource("situation_def")
+title = "One more night"
+place = &"platform"
+windows = Array[ExtResource("time_window")]([SubResource("hours_0")])
+length_minutes = 30
+wrong_answer = 0
+opening = PackedStringArray("(The doors open. He stays on the bench.)", "My mum's house. Pottery Row. I'm clearing it.", "Every night I miss this, I get one more night in it.")
+strained_opening = PackedStringArray("(The doors open. He stays on the bench.)", "My mum's house. Pottery Row. I'm clearing it.", "Every night I miss this, I get one more night in it.")
+options = Array[ExtResource("situation_option")]([SubResource("step_1_stay"), SubResource("step_1_wrong"), SubResource("step_1_leave")])
+
+[resource]
+script = ExtResource("story_def")
+id = &"train"
+resident = "The man with the holdall"
+area = &"shopping_street_transit_hub"
+place = &"platform"
+required = false
+cue = SubResource("cue")
+routine = Array[ExtResource("routine_entry")]([SubResource("routine_0")])
+situations = Array[ExtResource("situation_def")]([SubResource("step_1")])

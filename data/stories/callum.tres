@@ -1,0 +1,177 @@
+[gd_resource type="Resource" script_class="StoryDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/story_def.gd" id="story_def"]
+[ext_resource type="Script" path="res://scripts/story/time_window.gd" id="time_window"]
+[ext_resource type="Script" path="res://scripts/story/story_cue.gd" id="story_cue"]
+[ext_resource type="Script" path="res://scripts/story/routine_entry.gd" id="routine_entry"]
+[ext_resource type="Script" path="res://scripts/story/situation_def.gd" id="situation_def"]
+[ext_resource type="Script" path="res://scripts/story/situation_option.gd" id="situation_option"]
+[ext_resource type="Script" path="res://scripts/story/contribution_def.gd" id="contribution_def"]
+
+[sub_resource type="Resource" id="cue"]
+script = ExtResource("story_cue")
+behavior = &"arms_folded"
+line = "As far as the lock."
+caption = "A loose chain taps the hull"
+
+[sub_resource type="Resource" id="hours_0"]
+script = ExtResource("time_window")
+start = "21:00"
+end = "3:00"
+
+[sub_resource type="Resource" id="routine_0"]
+script = ExtResource("routine_entry")
+window = SubResource("hours_0")
+place = &"boat"
+activity = &"arms_folded"
+
+[sub_resource type="Resource" id="step_1_stay"]
+script = ExtResource("situation_option")
+kind = 0
+hero_act = &"follow"
+lines = PackedStringArray("(You walk a few paces behind, without talking. At the lock he stops.)", "That's the furthest I've been since I got out of the army.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_1_approach"]
+script = ExtResource("situation_option")
+kind = 1
+label = "(Keep pace a boat length back.)"
+lines = PackedStringArray("(He slows by a gap in the hedge.)", "Me and my brother built a den here at nine. Nobody could find us till dark.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_1_wrong"]
+script = ExtResource("situation_option")
+kind = 2
+label = "Poor man, can't you sleep?"
+lines = PackedStringArray("I'd rather walk alone.", "(He goes below.)")
+outcome = 1
+
+[sub_resource type="Resource" id="step_1_leave"]
+script = ExtResource("situation_option")
+kind = 3
+lines = PackedStringArray("(He finishes the walk alone.)")
+outcome = 0
+
+[sub_resource type="Resource" id="step_1"]
+script = ExtResource("situation_def")
+title = "One boat behind"
+place = &"boat"
+windows = Array[ExtResource("time_window")]([SubResource("hours_0")])
+length_minutes = 55
+is_space = true
+wrong_answer = 0
+opening = PackedStringArray("(He walks the length of the boat and back.)", "Just going as far as the lock. Leave a bit of room, yeah?")
+strained_opening = PackedStringArray("(He waits for you to step back.)", "Bit further.")
+voice_reason = "He's counting the mooring rings."
+voice_spirit = "Leave room between you."
+voice_appetite = "Match his pace."
+options = Array[ExtResource("situation_option")]([SubResource("step_1_stay"), SubResource("step_1_approach"), SubResource("step_1_wrong"), SubResource("step_1_leave")])
+
+[sub_resource type="Resource" id="step_2_stay"]
+script = ExtResource("situation_option")
+kind = 0
+hero_act = &"wait"
+lines = PackedStringArray("(You wait while he checks the opening time.)", "First through the door, then. Before it fills up.", "(In the morning he crosses and goes in.)")
+outcome = 0
+
+[sub_resource type="Resource" id="step_2_approach"]
+script = ExtResource("situation_option")
+kind = 1
+label = "If you could sleep through the night?"
+lines = PackedStringArray("I'd mend that lock. Somebody should.", "(He folds the card into his wallet.)", "Going in first thing.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_2_wrong"]
+script = ExtResource("situation_option")
+kind = 2
+label = "I'll sit up with you every night."
+lines = PackedStringArray("Every night? You'd be wrecked too.", "(He drops the card.)")
+outcome = 2
+
+[sub_resource type="Resource" id="step_2_leave"]
+script = ExtResource("situation_option")
+kind = 3
+lines = PackedStringArray("(He turns back at the crossing.)")
+outcome = 2
+
+[sub_resource type="Resource" id="step_2"]
+script = ExtResource("situation_def")
+title = "Beyond the crossing"
+place = &"boat"
+windows = Array[ExtResource("time_window")]([SubResource("hours_0")])
+length_minutes = 45
+wrong_answer = 2
+opening = PackedStringArray("(A card for the veterans' drop-in at the health centre.)", "I can get to the crossing. Then I start counting how many'll be inside.")
+strained_opening = PackedStringArray("(He counts the rings on the quay.)", "Didn't get across.")
+cool_opening = PackedStringArray("They're open early.")
+voice_reason = "The first hour is drop-in."
+voice_spirit = "It's his door to go through."
+voice_appetite = "Walk off some of that cold."
+options = Array[ExtResource("situation_option")]([SubResource("step_2_stay"), SubResource("step_2_approach"), SubResource("step_2_wrong"), SubResource("step_2_leave")])
+
+[sub_resource type="Resource" id="step_3_stay"]
+script = ExtResource("situation_option")
+kind = 0
+hero_act = &"lend_hand"
+lines = PackedStringArray("(You hold the sack while he clears the hinge.)", "One a night. Then I'll get this gate swinging.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_3_approach"]
+script = ExtResource("situation_option")
+kind = 1
+label = "Give it a push now."
+lines = PackedStringArray("(The gate gives an inch.)", "Another week and we'll get boats in. I'll put some lights up.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_3_wrong"]
+script = ExtResource("situation_option")
+kind = 2
+label = "You should organise a clean-up."
+lines = PackedStringArray("Too many people. I'll do a bag a night.")
+outcome = 1
+
+[sub_resource type="Resource" id="step_3_leave"]
+script = ExtResource("situation_option")
+kind = 3
+lines = PackedStringArray("(He ties the sack.)")
+outcome = 2
+
+[sub_resource type="Resource" id="step_3"]
+script = ExtResource("situation_def")
+title = "One bag"
+place = &"boat"
+windows = Array[ExtResource("time_window")]([SubResource("hours_0")])
+length_minutes = 50
+wrong_answer = 3
+opening = PackedStringArray("(A bag of canal rubbish. The lock hinge is visible beneath it.)", "Been sleeping a bit. Got an hour spare at night now.")
+strained_opening = PackedStringArray("(He pulls a can from the weeds.)", "It keeps coming.")
+cool_opening = PackedStringArray("Got a sack?")
+voice_reason = "The hinge is still sound."
+voice_spirit = "He cleared this by himself."
+voice_appetite = "Put your shoulder to it."
+options = Array[ExtResource("situation_option")]([SubResource("step_3_stay"), SubResource("step_3_approach"), SubResource("step_3_wrong"), SubResource("step_3_leave")])
+
+[sub_resource type="Resource" id="contribution"]
+script = ExtResource("contribution_def")
+title = "Lock lights"
+place = &"boat"
+window = SubResource("hours_0")
+prop = &"lock"
+chord_part = &"chain"
+outro_piece = &"shoulders"
+lines = PackedStringArray("(A second boat ties up under the lights. The lock swings smoothly.)", "First visitor in four years.", "He asked who does the lights.", "Told him he's on tomorrow.")
+cool_lines = PackedStringArray("(A second boat ties up under the lights. The lock swings smoothly.)", "Told him he's on tomorrow.")
+
+[resource]
+script = ExtResource("story_def")
+id = &"callum"
+resident = "Callum Reese"
+area = &"school_waterfront"
+place = &"boat"
+lean = 2
+avoids = 1
+avoided_place = &"health"
+contribution = SubResource("contribution")
+cue = SubResource("cue")
+routine = Array[ExtResource("routine_entry")]([SubResource("routine_0")])
+situations = Array[ExtResource("situation_def")]([SubResource("step_1"), SubResource("step_2"), SubResource("step_3")])

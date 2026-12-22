@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="StoryDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/story_def.gd" id="story_def"]
+[ext_resource type="Script" path="res://scripts/story/time_window.gd" id="time_window"]
+[ext_resource type="Script" path="res://scripts/story/story_cue.gd" id="story_cue"]
+[ext_resource type="Script" path="res://scripts/story/routine_entry.gd" id="routine_entry"]
+[ext_resource type="Script" path="res://scripts/story/situation_def.gd" id="situation_def"]
+[ext_resource type="Script" path="res://scripts/story/situation_option.gd" id="situation_option"]
+
+[sub_resource type="Resource" id="cue"]
+script = ExtResource("story_cue")
+behavior = &"arms_folded"
+line = "Off the post!"
+caption = "A ball against brick"
+
+[sub_resource type="Resource" id="hours_0"]
+script = ExtResource("time_window")
+start = "16:00"
+end = "21:00"
+
+[sub_resource type="Resource" id="routine_0"]
+script = ExtResource("routine_entry")
+window = SubResource("hours_0")
+place = &"wall"
+activity = &"arms_folded"
+
+[sub_resource type="Resource" id="step_1_stay"]
+script = ExtResource("situation_option")
+kind = 0
+hero_act = &"lend_hand"
+lines = PackedStringArray("(You pass it back. He draws two posts in chalk.)", "You can be away. Kick off!")
+outcome = 0
+
+[sub_resource type="Resource" id="step_1_wrong"]
+script = ExtResource("situation_option")
+kind = 2
+label = "Go and find a team."
+lines = PackedStringArray("I'm playing now.")
+outcome = 3
+
+[sub_resource type="Resource" id="step_1_leave"]
+script = ExtResource("situation_option")
+kind = 3
+lines = PackedStringArray("(Another day, perhaps.)")
+outcome = 3
+
+[sub_resource type="Resource" id="step_1"]
+script = ExtResource("situation_def")
+title = "Off the post"
+place = &"wall"
+windows = Array[ExtResource("time_window")]([SubResource("hours_0")])
+length_minutes = 30
+wrong_answer = 0
+opening = PackedStringArray("(A ball comes to rest at your feet.)", "I'm both teams. And the goalie.")
+strained_opening = PackedStringArray("(A ball comes to rest at your feet.)", "I'm both teams. And the goalie.")
+options = Array[ExtResource("situation_option")]([SubResource("step_1_stay"), SubResource("step_1_wrong"), SubResource("step_1_leave")])
+
+[resource]
+script = ExtResource("story_def")
+id = &"ball"
+resident = "The boy at the wall"
+area = &"terraces_backstreets"
+place = &"wall"
+required = false
+cue = SubResource("cue")
+routine = Array[ExtResource("routine_entry")]([SubResource("routine_0")])
+situations = Array[ExtResource("situation_def")]([SubResource("step_1")])

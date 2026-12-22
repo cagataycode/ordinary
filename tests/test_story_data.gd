@@ -151,3 +151,33 @@ func test_story_files_fit_the_template() -> void:
 		if story:
 			for p in story.problems():
 				failures.append("%s: %s" % [file, p])
+
+
+func test_kilnside_can_end_without_everyone() -> void:
+	var book := StoryBook.from_folder(STORIES)
+	check_eq(book.areas().size(), 4, "district count")
+	check_eq(book.all().size(), 20, "cast")
+	for area in book.areas():
+		var count := 0
+		var optional := 0
+		for s in book.all():
+			if s.story.area != area:
+				continue
+			if not s.story.required:
+				optional += 1
+				check_eq(s.story.situations.size(), 1, "optional encounter")
+				continue
+			check(not book.ready_for_festival(), "a cold area holds the ending")
+			for day in range([3, 3, 1, 0][count]):
+				s.choose(day, SituationOption.Kind.BE_THERE)
+				s.settle(day + 1)
+			count += 1
+		check_eq(count, 4, "four required")
+		check_eq(optional, 1, "one optional")
+		check_near(book.area_warmth(area), 7.0 / 12, "one point short")
+		for s in book.all():
+			if s.story.area == area and s.state == StoryState.State.TRUSTING:
+				s.choose(2, SituationOption.Kind.BE_THERE)
+				check(not book.ready_for_festival(), "wait for the night")
+				s.settle(3)
+	check(book.ready_for_festival(), "eight in each")
