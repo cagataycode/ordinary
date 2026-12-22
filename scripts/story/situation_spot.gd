@@ -40,7 +40,12 @@ const NOD_CLIP := &"Yes"
 ## Seconds each line of a walked-away-from reply stays up.
 const PARTING_SECONDS := 2.2
 
+signal completed
 var running := false
+var available := true
+var contribution_seen := false
+
+
 ## After a situation, the hero has to step back out of `start_radius` before
 ## another can start (in timeless mode the next one is open at once).
 var _stepped_back := true
@@ -50,6 +55,10 @@ var _abandoned := false  # The train came: the situation ends as a walk-away.
 var _ui: TalkUI
 var _hero: Player
 var nods := 0  # Times the resident has nodded, for tests.
+
+
+func reset_for_day() -> void:
+	_stepped_back = true
 
 
 func _enter_tree() -> void:
@@ -67,7 +76,7 @@ func _ready() -> void:
 ## open but hasn't started: the time their cue gives them away.
 func is_waiting() -> bool:
 	var s := state()
-	return s != null and resident != null and resident.visible and not running and _is_open(s)
+	return available and s != null and resident != null and resident.visible and not running and _is_open(s)
 
 
 # Open now: its window, or, in timeless mode, any time it can play.
@@ -101,11 +110,19 @@ func _process(_delta: float) -> void:
 		return
 	if not running:
 		var here := s.story.where_at(Clock.day, Clock.minute)
-		resident.visible = Stories.timeless or (here != null and here.place == s.story.place)
+		resident.visible = Stories.timeless or here != null or s.is_open_at(Clock.day, Clock.minute)
+		if s.is_done():
+			resident.visible = s.story.required and (Stories.timeless or here != null or Clock.is_within(s.story.contribution.window))
 	var d := _hero.global_position.distance_to(resident.global_position)
 	if d > start_radius + 1.0:
 		_stepped_back = true
-	if running or not resident.visible or not _is_open(s):
+	if not available or running or not resident.visible or not Clock.is_running():
+		return
+	if s.is_done():
+		if _stepped_back and not contribution_seen and d < start_radius and _hero_in_room() and (Stories.timeless or Clock.is_within(s.story.contribution.window)):
+			_contribution(s)
+		return
+	if not _is_open(s):
 		return
 	if Clock.waiting and d < notice_radius:
 		Clock.waiting = false
@@ -134,6 +151,19 @@ func _hero_left() -> bool:
 
 func _hero_in_room() -> bool:
 	return room == null or room.contains(_hero.global_position)
+
+
+func _contribution(s: StoryState) -> void:
+	running = true
+	Clock.hold(&"talk")
+	Clock.waiting = false
+	_hero.stop()
+	_hero.face(resident.global_position)
+	_face(resident, _hero.global_position)
+	_ui.other = resident
+	await _play(s.story.contribution.lines_for(s.cool), true)
+	contribution_seen = true
+	_finish(0)
 
 
 func _run() -> void:
@@ -173,6 +203,12 @@ func _run() -> void:
 	if option.kind != SituationOption.Kind.BE_THERE:
 		await _play(PackedStringArray(["hero: " + option.label]), false)
 	var reply := c.choose(option)
+	if story_id == &"leon" and c.step() == 1 and option.kind == SituationOption.Kind.BE_THERE \
+			and Stories.book.state_of("kez").state > StoryState.State.WITHDRAWN:
+		reply[0] = "(Kez shows him how to draw the letters with a piece of charcoal.)"
+	if story_id == &"gary" and c.step() == 2 and option.kind == SituationOption.Kind.BE_THERE \
+			and Stories.book.state_of("fiona").is_done():
+		reply[-1] = "(He asks Hana and Fiona for one table each.)"
 	_act(option.hero_act)
 	await _play(reply, false)
 	_finish(c.situation.length_minutes)
@@ -235,6 +271,7 @@ func _finish(minutes: int) -> void:
 	Clock.advance(minutes)
 	if Stories.timeless:
 		Stories.settle_now(state())
+	completed.emit()
 
 
 func _act(act: StringName) -> void:
