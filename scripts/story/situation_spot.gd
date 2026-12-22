@@ -118,6 +118,8 @@ func _process(_delta: float) -> void:
 		_stepped_back = true
 	if not available or running or not resident.visible or not Clock.is_running():
 		return
+	if _hero.planned_stop != Vector3.INF and _hero.planned_stop.distance_to(resident.global_position) > start_radius:
+		return
 	if s.is_done():
 		if _stepped_back and not contribution_seen and d < start_radius and _hero_in_room() and (Stories.timeless or Clock.is_within(s.story.contribution.window)):
 			_contribution(s)

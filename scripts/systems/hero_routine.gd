@@ -81,6 +81,7 @@ func go_home() -> void:
 		_on_arrived()
 		return
 	player.move_to(home.global_position, true)
+	player.planned_stop = home.global_position
 
 
 ## Turns off every routine under `root` before it enters the tree.

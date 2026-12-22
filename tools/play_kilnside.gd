@@ -24,10 +24,21 @@ func _ready() -> void:
 		print("Day ",Clock.day," ",Clock.describe())
 		if not Clock.is_weekend():
 			if day < 3:
-				await _go("Lyle's")
 				if day == 0:
 					await _resume()
-				await _go("Clay Street")
+					_key(KEY_J)
+					await get_tree().process_frame
+					if not game.guide.reading or Stories.book.state_of("fiona").memory.is_empty():
+						_fail("street notes")
+						return
+					_click(game.guide._buttons["clay_step"])
+					await _idle()
+					if Stories.book.state_of("edna").can_play(Clock.day):
+						_fail("walk from notebook")
+						return
+				else:
+					await _go("Lyle's")
+					await _go("Clay Street")
 			await _go("Boiler house")
 			await _go("Square gardens")
 			await _until(1050)

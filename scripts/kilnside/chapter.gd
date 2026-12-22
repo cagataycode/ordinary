@@ -4,6 +4,7 @@ extends "res://scripts/main.gd"
 const Plan = preload("res://scripts/kilnside/plan.gd")
 const District = preload("res://scripts/kilnside/district.gd")
 const Save = preload("res://scripts/kilnside/save.gd")
+const Notebook = preload("res://scripts/kilnside/notebook.gd")
 const Guide = preload("res://scripts/kilnside/guide.gd")
 
 enum Mode { LOADING, TITLE, INTRO, FREE, MAP, FESTIVAL, END }
@@ -49,10 +50,14 @@ func _ready() -> void:
 	add_child(neighbours)
 	neighbours.setup(town.art,$TalkUI)
 	add_child(guide)
+	guide.buildings = town.buildings
 	guide.start.connect(_start)
 	guide.menu.connect(_map)
 	guide.visit.connect(visit)
+	guide.notes.connect(_notes)
+	guide.later.connect(_later)
 	guide.wait_for.connect(wait_for)
+	guide.train.connect(func(): wait_for(GameTime.TRAIN_OUT-Clock.minute,true))
 	guide.home.connect(go_home)
 	guide.skip.connect(func(): _skip = true)
 	guide.replay.connect(_festival)
@@ -102,7 +107,7 @@ func _start(resume: bool) -> void:
 	if mode != Mode.TITLE:
 		return
 	if resume and _saved:
-		player.position = save.restore(_saved,town.spots)
+		_place_hero(save.restore(_saved,town.spots))
 		town.refresh(Clock.day)
 		$ColorSpread.repaint()
 		if Stories.book.ready_for_festival():
@@ -113,22 +118,34 @@ func _start(resume: bool) -> void:
 				routine.wake(Clock.day)
 		return
 	_transition(Mode.INTRO)
+	# One continuous shot from the night shift's last wash to the bakery.
 	_skip = false
-	for day in ["Monday","Tuesday","Wednesday"]:
-		for leg in [[390,"home",Vector3(-17,0,-30)],[496,"halt",Vector3(40,0,-49)],[1060,"kiln_road",Vector3(-10,0,7)]]:
-			if _skip:
-				break
-			Clock.set_time(0,leg[0])
-			guide.scene_card(day + "    " + GameTime.format(leg[0]))
-			_place_hero(Plan.point(leg[1]))
-			player.move_to(leg[2],true)
-			await _pause(0.7 if day == "Monday" else 0.4)
-	Clock.set_time(0,GameTime.WEEKDAY_WAKE)
-	_place_hero(Plan.point("home"))
+	Clock.set_time(0,GameTime.OUT_OF_DOOR)
+	_place_hero(Vector3(0,0,3))
+	player.face(Plan.point("lyles"))
+	guide.scene_card("Six thirty.  The 8:20 can wait.")
+	await _pause(2.4)
 	_transition(Mode.FREE)
 	checkpoint()
-	await routine.wake(0)
-	guide.flash("M opens the street map. Click a place to walk there.")
+	player.move_to(Plan.point("lyles"))
+	guide.flash("Keys on the pavement, outside Lyle’s.    WASD to steer  •  Space to stop")
+
+
+func _notes() -> void:
+	if not _can_plan():
+		return
+	if mode == Mode.MAP and guide.reading:
+		_transition(Mode.FREE)
+	else:
+		_transition(Mode.MAP)
+		guide.show_notes()
+
+
+func _later(at: int) -> void:
+	# Waiting in town can never jump through the commute or a new day.
+	wait_for(at - Clock.minute,true)
+	if _can_plan():
+		_notes()
 
 
 func _place_hero(point: Vector3) -> void:
@@ -147,6 +164,13 @@ func _input(event: InputEvent) -> void:
 		_start(_saved != null)
 	elif key.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_ESCAPE] and mode in [Mode.INTRO,Mode.FESTIVAL]:
 		_skip = true
+	elif key.keycode == KEY_J and _can_plan():
+		_notes()
+	elif key.keycode == KEY_M and mode == Mode.MAP and guide.reading:
+		guide.show_map(player.position)
+	elif key.keycode == KEY_ESCAPE and mode == Mode.FREE and $TalkUI.is_showing():
+		for spot: SituationSpot in town.spots.values():
+			spot.abandon()
 	elif key.keycode in [KEY_M,KEY_ESCAPE] and mode in [Mode.MAP, Mode.FREE] and not $TalkUI.is_showing():
 		_map()
 	else:
@@ -159,6 +183,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		super._unhandled_input(event)
 
 
+func _physics_process(_delta: float) -> void:
+	if mode != Mode.FREE or routine.is_busy() or not Clock.is_running():
+		player.steer(Vector3.ZERO,false)
+		return
+	var x := int(Input.is_physical_key_pressed(KEY_D)) - int(Input.is_physical_key_pressed(KEY_A))
+	var z := int(Input.is_physical_key_pressed(KEY_S)) - int(Input.is_physical_key_pressed(KEY_W))
+	var right := camera_rig.camera.global_basis.x
+	var direction := right * x + right.cross(Vector3.UP) * z
+	if direction.length_squared() > 0:
+		_release()
+		click_marker.hide()
+	player.steer(direction.normalized(),Input.is_key_pressed(KEY_SHIFT))
+
+
 func _process(delta: float) -> void:
 	town.cut_away(player.global_position,camera_rig.camera)
 	audio.update(delta,player,mode in [Mode.FESTIVAL,Mode.END])
@@ -169,6 +207,7 @@ func _process(delta: float) -> void:
 	guide.toolbar.visible = not routine.is_busy()
 	var talking := $TalkUI.is_showing() as bool
 	guide.update_hud(player.position,talking)
+	$Hud.visible = not talking and not routine.is_busy()
 	if routine.is_busy() or talking:
 		click_marker.hide()
 		_press_on_hero = -1
@@ -217,15 +256,18 @@ func visit(address: String) -> void:
 	if address == "lyles" and not town.art.shutter_panel.visible:
 		address = "bakery"
 	var destination := Plan.point(address)
+	guide.flash("Walking to " + Notebook.address(address) + "     •     Space to stop")
 	# If someone is there outside an encounter, stop beside them.
 	for spot: SituationSpot in town.spots.values():
 		if spot.resident.visible and spot.resident.position.is_equal_approx(destination) and not spot.is_waiting():
 			player.walk_to(spot.resident,1.2,true)
+			player.planned_stop = destination
 			return
 	move_player_to(destination,true)
+	player.planned_stop = destination
 
 
-func wait_for(minutes: int) -> void:
+func wait_for(minutes: int, exact := false) -> void:
 	if not _can_plan():
 		return
 	if mode == Mode.MAP:
@@ -237,6 +279,8 @@ func wait_for(minutes: int) -> void:
 		until = mini(until,GameTime.TRAIN_OUT)
 	for spot: SituationSpot in town.spots.values():
 		var s := spot.state()
+		if exact:
+			break
 		if not s.can_play(Clock.day) or player.position.distance_to(spot.position)>10:
 			continue
 		for window in s.situation().windows:
@@ -261,7 +305,13 @@ func go_home() -> void:
 func _after_encounter() -> void:
 	if mode == Mode.FREE and not routine.is_busy():
 		if checkpoint():
-			guide.flash("Saved   •   Come back another day.")
+			var leads := Notebook.today()
+			if leads.is_empty():
+				guide.flash("Home for the night.    J   Read today’s notes")
+			else:
+				var entry := leads[0]
+				var when := "Now" if entry.at == Clock.minute else GameTime.format(entry.at)
+				guide.flash(when + "   /   " + Notebook.address(entry.place) + "    •    J   Street notes")
 
 
 func checkpoint() -> bool:

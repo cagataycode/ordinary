@@ -22,6 +22,20 @@ signal reached_person(person: Node3D)
 @onready var character: CharacterModel = $Model/Character
 
 var hurrying := false
+var steering := Vector3.ZERO
+# A planned walk can pass right by someone without starting their scene.
+var planned_stop := Vector3.INF
+
+
+func steer(direction: Vector3, hurry: bool) -> void:
+	if not direction.is_zero_approx():
+		if steering.is_zero_approx():
+			stop()
+		hurrying = hurry
+	elif not steering.is_zero_approx():
+		hurrying = false
+	steering = direction
+
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _moving := false
@@ -62,7 +76,7 @@ func stop() -> void:
 
 
 func is_moving() -> bool:
-	return _moving
+	return _moving or not steering.is_zero_approx()
 
 
 func is_sitting() -> bool:
@@ -118,6 +132,8 @@ func _process(_delta: float) -> void:
 
 
 func _clear() -> void:
+	steering = Vector3.ZERO
+	planned_stop = Vector3.INF
 	if is_sitting():
 		stand()
 	_act = &""
@@ -127,6 +143,7 @@ func _clear() -> void:
 
 
 func _arrive() -> void:
+	planned_stop = Vector3.INF
 	_moving = false
 	var reached := _follow
 	if _follow:
@@ -145,7 +162,10 @@ func _arrive() -> void:
 
 func _physics_process(delta: float) -> void:
 	var horizontal := Vector3.ZERO
-	if _moving:
+	if not steering.is_zero_approx():
+		horizontal = steering * (move_speed if hurrying else move_speed * 0.62)
+		model.rotation.y = lerp_angle(model.rotation.y, atan2(steering.x, steering.z), 1.0 - exp(-turn_sharpness * delta))
+	elif _moving:
 		if _follow and is_instance_valid(_follow):
 			agent.target_position = _follow.global_position
 		var close_enough := _follow != null and \
