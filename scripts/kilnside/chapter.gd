@@ -46,6 +46,10 @@ func _ready() -> void:
 	level.navigation_mesh = level.navigation_mesh.duplicate()
 	level.navigation_mesh.geometry_collision_mask = WORLD_LAYER
 	player.collision_mask |= 4
+	# Allow the capsule to clear the stone threshold on a diagonal path.
+	var body: CollisionShape3D = player.get_node("CollisionShape3D")
+	body.shape = body.shape.duplicate()
+	body.shape.radius = 0.28
 	town.build(level)
 	add_child(staging)
 	staging.setup(town,player,$TalkUI)
