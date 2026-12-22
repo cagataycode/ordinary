@@ -10,6 +10,7 @@ const Guide = preload("res://scripts/kilnside/guide.gd")
 enum Mode { LOADING, TITLE, INTRO, FREE, MAP, FESTIVAL, END }
 var mode := Mode.LOADING
 var town := District.new()
+var weather := preload("res://scripts/kilnside/weather.gd").new()
 var staging := preload("res://scripts/kilnside/stage.gd").new()
 var guide := Guide.new()
 var neighbours := preload("res://scripts/kilnside/neighbours.gd").new()
@@ -51,6 +52,8 @@ func _ready() -> void:
 	body.shape = body.shape.duplicate()
 	body.shape.radius = 0.28
 	town.build(level)
+	add_child(weather)
+	weather.setup(camera_rig.camera)
 	add_child(staging)
 	staging.setup(town,player,$TalkUI)
 	add_child(audio)
@@ -214,6 +217,7 @@ func _process(delta: float) -> void:
 	audio.update(delta,player,mode in [Mode.FESTIVAL,Mode.END])
 	neighbours.update(delta,player.position,mode == Mode.FREE)
 	_light()
+	weather.follow(player.position,town.rooms.laundrette.hero_inside or town.rooms.bakery.hero_inside,town.art.festival.visible)
 	if mode != Mode.FREE:
 		return
 	guide.toolbar.visible = not routine.is_busy()
@@ -228,16 +232,27 @@ func _process(delta: float) -> void:
 
 
 func _light() -> void:
-	var hour := 22 if mode in [Mode.LOADING,Mode.TITLE] else GameTime.hour(Clock.minute)
-	if hour == _light_hour:
+	var title := mode in [Mode.LOADING,Mode.TITLE]
+	var hour := 22 if title else GameTime.hour(Clock.minute)
+	var key := hour+Clock.day*24+(-100 if title else 0)+(200 if town.art.festival.visible else 0)
+	if key == _light_hour:
 		return
-	_light_hour = hour
-	var daylight := clampf(minf(hour-4.5,21-hour)/3.0,0,1)
+	_light_hour = key
+	var daylight := clampf(minf(hour-5,21-hour)/3.7,0,1)
+	var gold := maxf(0.0,1.0-minf(absf(hour-7.0),absf(hour-18.0))/2.7)
 	var sun: DirectionalLight3D = $Moon
-	sun.light_energy = lerpf(0.42,1.25,daylight)
-	sun.light_color = Color("a6b5ec").lerp(Color("ffdda5"),daylight)
+	sun.rotation = Vector3(-0.49-daylight*0.49,1.04 if hour < 12 else -0.97,0.0)
+	sun.light_energy = lerpf(0.44,1.84,daylight)+gold*0.52
+	sun.light_color = Color("7d9de5").lerp(Color("ffecba"),daylight).lerp(Color("ff9957"),gold)
 	var env: Environment = $WorldEnvironment.environment
-	env.ambient_light_color = Color("8384bc").lerp(Color("c3ccde"),daylight)
+	env.ambient_light_color = Color("515c9a").lerp(Color("b2c7dc"),daylight)
+	env.ambient_light_energy = lerpf(0.64,0.91,daylight)
+	env.ssao_enabled = true
+	env.ssao_radius = 1.4
+	env.ssao_intensity = 2.2
+	env.ssao_power = 1.6
+	town.dressing.light_level(1-daylight)
+	weather.light(hour,1-daylight,title,town.art.festival.visible)
 
 
 func _can_plan() -> bool:

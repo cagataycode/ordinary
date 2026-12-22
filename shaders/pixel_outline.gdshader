@@ -25,7 +25,7 @@ global uniform float color_floor;
 global uniform vec4 highlight;
 
 // Saturation at the starting grey, at full color, and for a resident at full strain.
-uniform float saturation_start : hint_range(0.0, 1.0) = 0.4;
+uniform float saturation_start : hint_range(0.0, 1.0) = 0.66;
 uniform float saturation_full : hint_range(0.0, 1.5) = 1.0;
 uniform float saturation_dark : hint_range(0.0, 1.0) = 0.15;
 // Color multipliers for full color and for strain.
@@ -41,6 +41,8 @@ uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nea
 uniform sampler2D normal_texture : hint_normal_roughness_texture, repeat_disable, filter_nearest;
 
 // Depth jump (world units) that counts as a silhouette edge.
+uniform float wetness = 0.0;
+uniform float twilight = 0.0;
 uniform float depth_threshold = 0.3;
 // 0..2, how different two normals must be to count as a crease.
 uniform float normal_threshold = 0.35;
@@ -103,6 +105,34 @@ vec3 world_at(vec2 uv, mat4 inv_proj, mat4 inv_view) {
 // A named resident (toon.gdshader's person_code) is drawn at this pixel.
 bool is_person(vec2 uv) {
 	return texture(depth_texture, uv).r > 0.0 && roughness_at(uv) < 0.45;
+}
+
+// Soft pools of coloured light around lit type, leaving each letter sharp.
+vec3 light_spill(vec2 uv, vec2 px) {
+	vec3 halo = vec3(0.0);
+	for (int i = 0; i < 8; i++) {
+		float angle = float(i) * 0.785398;
+		vec2 d = vec2(cos(angle), sin(angle)) * px;
+		vec3 sample_light = texture(screen_texture, uv + d * 3.0).rgb;
+		halo += max(sample_light - 0.34, 0.0) * 0.035;
+		halo += max(texture(screen_texture, uv + d * 8.0).rgb - 0.53, 0.0) * 0.013;
+	}
+	return min(halo,vec3(0.38));
+}
+
+vec3 sheen(vec2 uv, vec2 px, vec3 world) {
+	// Narrow, broken reflections on the ground, stretched down the screen.
+	float fleck = hash(floor(world * vec3(5.5, 1.0, 29.0)));
+	float pool = sin(world.x * 2.8 + cos(world.z * 4.1)) + cos(world.z * 3.1 + world.x);
+	float gloss = smoothstep(-0.2, 1.6, pool + fleck * 0.9);
+	vec3 reflection = vec3(0.0);
+	for (int i = 0; i < 9; i++) {
+		float t = (float(i) + fleck) / 9.0;
+		vec2 at = uv + vec2((fleck - 0.5) * 11.0 * t, -5.0 - t * 170.0) * px;
+		vec3 lamp = texture(screen_texture, at).rgb;
+		reflection += max(lamp - 0.075, 0.0) * (1.0 - 0.68 * t) * step(0.0, at.y);
+	}
+	return (min(reflection, vec3(2.0)) * 0.14 + vec3(0.014, 0.038, 0.067)) * gloss * (0.32 + fleck);
 }
 
 void fragment() {
@@ -182,6 +212,22 @@ void fragment() {
 		float in_patch = step(0.01 + 0.98 * hash(floor(world * dither_scale)), amount);
 		ALBEDO = grade(color, max(in_patch, color_floor));
 	}
+	// Separate the indigo shadows from the sodium lights. Residents keep
+	// their individual story grade, even when walking between light pools.
+	float value = max(max(color.r, color.g), color.b);
+	float lit = smoothstep(0.13,0.65,value);
+	float vignette = smoothstep(0.18,0.74,length(uv-vec2(0.5)));
+	ALBEDO = mix(ALBEDO, color, lit * 0.75 * step(0.8,roughness));
+	if (roughness < 0.8 && raw_depth > 0.0) {
+		ALBEDO *= 1.35;
+		ALBEDO += vec3(0.02,0.014,0.009) * smoothstep(0.38,0.94,1.0-abs(normal.z));
+	} else if (wetness > 0.0 && world.y > -0.07 && world.y < 0.085 && !(world.z < 0.0 && world.z > -6.0 && world.x > 0.0 && world.x < 14.0)) {
+		ALBEDO = ALBEDO * (1.0-wetness*0.19) + wetness * sheen(uv,px,world);
+	}
+	ALBEDO = max(vec3(0.0),ALBEDO - vec3(0.008,0.005,0.0));
+	ALBEDO += vec3(0.007,0.009,0.021) * (1.0 - lit);
+	ALBEDO += light_spill(uv,px) * (0.50 + twilight * 0.8);
+	ALBEDO *= 1.0 - vignette * 0.39;
 	if (ring) {
 		ALBEDO = highlight_color;
 	}

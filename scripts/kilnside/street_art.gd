@@ -111,8 +111,8 @@ func build() -> void:
 				m.box(at-along*0.7-across*0.055,at+along*0.7+across*0.055+Vector3.UP*0.012,"road-line")
 			if j%16 == 6:
 				var lamp := at-across*(w+0.6)
-				if lamp.distance_to(Plan.point("home")) < 2:
-					lamp.x += 3.5
+				if lamp.distance_to(Plan.point("home")) < 3 or lamp.distance_to(Vector3(3,0,3)) < 3:
+					lamp.x -= 4.7
 				_prop(self,PropKit.Kind.LAMP,lamp,90 if along.z else 0)
 			elif j%16 == 14:
 				_prop(self,PropKit.Kind.BIN,at+across*(w+0.6))

@@ -11,6 +11,7 @@ var spots := {}
 var buildings: Array[Building] = []
 var rooms := {}
 var art := Art.new()
+var dressing := preload("res://scripts/kilnside/streetscape.gd").new()
 var _hour := -1
 var _bakery: Building
 var _level: NavigationRegion3D
@@ -35,6 +36,8 @@ func build(level: NavigationRegion3D) -> void:
 
 	add_child(art)
 	art.build()
+	add_child(dressing)
+	dressing.build(art)
 	_blocks()
 	_bake_shop()
 	_cast()

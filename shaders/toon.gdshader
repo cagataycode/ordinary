@@ -43,6 +43,10 @@ void fragment() {
 	ALBEDO = albedo.rgb * texture(albedo_texture, UV).rgb * (1.0 + n * grain);
 	EMISSION = emission * texture(emission_texture, UV).rgb * emission_energy;
 	ROUGHNESS = 1.0;
+	if (hero_colour >= 0.0 || person_code >= 0) {
+		// A soft key light on skin and clothing even deep inside the shops.
+		EMISSION += ALBEDO * (0.27 + 0.24 * pow(1.0-abs(dot(NORMAL,VIEW)),2.0));
+	}
 	if (hero_colour >= 0.0) {
 		ROUGHNESS = world_pos.y < mix(-0.15, 2.2, hero_colour) ? 0.72 : 0.58;
 		SPECULAR = 0.0;
@@ -54,7 +58,10 @@ void fragment() {
 }
 
 void light() {
-	float lit = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION;
-	lit = floor(lit * bands + 0.5) / bands;
+	float facing = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
+	float lit = floor(facing * bands + 0.5) / bands * ATTENUATION;
+	if (!LIGHT_IS_DIRECTIONAL) {
+		lit = (0.14 + facing * 0.86) * ATTENUATION * 1.45;
+	}
 	DIFFUSE_LIGHT += lit * LIGHT_COLOR / PI;
 }
