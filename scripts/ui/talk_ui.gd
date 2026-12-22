@@ -22,13 +22,21 @@ extends CanvasLayer
 @export var auto_seconds_per_char := 0.06
 @export var auto_min_seconds := 1.6
 
-const FONT_SIZE := 9
+const FONT_SIZE := 12
+const BLUE := Color("2a4660")
+const INK := Color("141b2e")
+const PAPER := Color("fff1cf")
+const GOLD := Color("ffc165")
+const MINT := Color("89dfc6")
 const HEAD := 1.95  # Meters above a person's feet the bubble's tail points at.
 const MARGIN := 4.0
-const TOP := 30.0  # Kept clear at the top of the screen for the day and time.
+const TOP := 10.0  # Kept clear at the top of the screen for the day and time.
 
 var _bubble: PanelContainer
 var _bubble_label: Label
+var _name := Label.new()
+var _portrait := preload("res://scripts/ui/portrait.gd").new()
+var can_leave := false
 var _bubble_anchor: Node3D
 var _voice: Label
 var _choices: VBoxContainer
@@ -62,11 +70,35 @@ func _ready() -> void:
 	add_child(root)
 
 	_bubble = PanelContainer.new()
-	_bubble.add_theme_stylebox_override(&"panel", _box(Color(0.96, 0.94, 0.88), Color(0.12, 0.1, 0.14)))
+	var speech := _box(PAPER,INK)
+	speech.set_content_margin_all(6)
+	speech.shadow_color = Color("10192a66")
+	speech.shadow_size = 3
+	_bubble.add_theme_stylebox_override(&"panel",speech)
 	_bubble.gui_input.connect(_on_bubble_input)
+	_bubble.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_bubble.draw.connect(func():
+		var at := Vector2(floorf(_bubble.size.x/2),_bubble.size.y)
+		for j in 6:
+			_bubble.draw_rect(Rect2(at+Vector2(j-6,j-1),Vector2(12-j*2,1)),INK)
+			_bubble.draw_rect(Rect2(at+Vector2(j-5,j-1),Vector2(10-j*2,1)),PAPER))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bubble.add_child(row)
+	_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_portrait)
+	var lines := VBoxContainer.new()
+	lines.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.add_theme_constant_override("separation",1)
+	row.add_child(lines)
+	_name.add_theme_font_size_override("font_size",10)
+	_name.add_theme_color_override("font_color",Color("923e29"))
+	lines.add_child(_name)
 	_bubble_label = Label.new()
-	_bubble_label.add_theme_color_override(&"font_color", Color(0.12, 0.1, 0.14))
-	_bubble.add_child(_bubble_label)
+	_bubble_label.add_theme_color_override(&"font_color", INK)
+	lines.add_child(_bubble_label)
 	root.add_child(_bubble)
 
 	_voice = Label.new()
@@ -92,7 +124,10 @@ func _ready() -> void:
 	_direction.add_theme_constant_override(&"outline_size", 3)
 	_direction.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_direction.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_direction.custom_minimum_size = Vector2(160, 0)
+	_direction.custom_minimum_size = Vector2(282, 0)
+	_direction.add_theme_stylebox_override("normal",_box(Color("141b2eed"),Color("c49357")))
+	_direction.add_theme_color_override("font_color",PAPER)
+	_direction.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	root.add_child(_direction)
 	clear()
 
@@ -100,6 +135,13 @@ func _ready() -> void:
 ## Shows one bubble over a person. Empty text hides it.
 func say(anchor: Node3D, text: String) -> void:
 	_bubble_anchor = anchor
+	if anchor:
+		var resident := anchor as CharacterModel
+		_portrait.subject = String(resident.story_id) if resident else "hero"
+		_portrait._tick = 0.0
+		_portrait.queue_redraw()
+		var s := Stories.book.state_of(resident.story_id) if resident else null
+		_name.text = s.story.resident.to_upper() if s else "YOU"
 	_bubble_label.text = text
 	_bubble.visible = anchor != null and not text.is_empty()
 	_bubble.reset_size()
@@ -112,7 +154,7 @@ func say(anchor: Node3D, text: String) -> void:
 ## it. Moves on like a bubble.
 func direct(anchor: Node3D, text: String) -> void:
 	_direction_anchor = anchor
-	_direction.text = "(%s)" % text if show_directions and not text.is_empty() else ""
+	_direction.text = text if show_directions and not text.is_empty() else ""
 	_direction.visible = show_directions and anchor != null and not text.is_empty()
 	_direction.reset_size()
 	_advanced = not show_directions
@@ -177,16 +219,20 @@ func show_choices(anchor: Node3D, labels: PackedStringArray) -> void:
 		child.queue_free()
 	for i in labels.size():
 		var b := Button.new()
-		b.text = "%d. %s" % [i + 1, labels[i]]
+		b.text = " %d     %s" % [i + 1, labels[i]]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_stylebox_override(&"normal", _box(Color(0.1, 0.09, 0.14, 0.88), Color(0.1, 0.09, 0.14)))
-		b.add_theme_stylebox_override(&"hover", _box(Color(0.22, 0.2, 0.3, 0.95), Color(0.98, 0.86, 0.55)))
+		b.add_theme_stylebox_override(&"normal", _box(Color("121b2ef5"),Color("3c566a")))
+		b.add_theme_stylebox_override(&"hover", _box(BLUE,GOLD))
+		b.add_theme_color_override(&"font_color", MINT if i == labels.size()-1 else PAPER)
+		b.add_theme_color_override(&"font_hover_color", GOLD)
+		b.custom_minimum_size = Vector2(220,24)
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		b.pressed.connect(func() -> void: _choice = i)
 		_choices.add_child(b)
 	_choices.visible = not labels.is_empty()
 	_choice = -1
-	_focus = labels.size() - 1
+	_focus = -1
 	_place()
 
 
@@ -232,13 +278,17 @@ func _input(event: InputEvent) -> void:
 		if key.keycode >= KEY_1 and key.keycode < KEY_1 + n:
 			_choice = key.keycode - KEY_1
 		elif key.keycode == KEY_UP:
-			_focus = posmod(_focus - 1, n)
+			_focus = n-1 if _focus < 0 else posmod(_focus - 1, n)
 			_highlight()
 		elif key.keycode == KEY_DOWN:
 			_focus = posmod(_focus + 1, n)
 			_highlight()
 		elif key.keycode in [KEY_ENTER, KEY_KP_ENTER]:
-			_choice = _focus
+			if _focus < 0:
+				_focus = 0
+				_highlight()
+			else:
+				_choice = _focus
 		else:
 			return
 		get_viewport().set_input_as_handled()
@@ -257,7 +307,9 @@ func _on_bubble_input(event: InputEvent) -> void:
 func _highlight() -> void:
 	for i in _choices.get_child_count():
 		var b := _choices.get_child(i) as Button
-		b.modulate = Color(1, 0.92, 0.7) if i == _focus else Color.WHITE
+		var active := i == _focus
+		b.add_theme_stylebox_override(&"normal",_box(BLUE if active else INK,GOLD if active else BLUE))
+		b.add_theme_color_override(&"font_color",GOLD if active else PAPER)
 
 
 func _place() -> void:
@@ -283,21 +335,16 @@ func _place() -> void:
 		var at := cam.unproject_position(_choice_anchor.global_position + Vector3.UP * 1.2)
 		var left := is_instance_valid(other) and \
 				cam.unproject_position(other.global_position + Vector3.UP * 1.2).x > at.x
-		var y := at.y
+		# Keep the faces clear even when the camera rotates into the two-shot.
 		if _voice.visible:
 			var vs := _voice.get_combined_minimum_size()
-			var vx := at.x - 18.0 - vs.x if left else at.x + 18.0
-			_voice.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if left else HORIZONTAL_ALIGNMENT_LEFT
-			_voice.position = Vector2(vx, y - vs.y - 2).clamp(Vector2(MARGIN, MARGIN), screen - vs - Vector2(MARGIN, MARGIN)).round()
+			_voice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_voice.position = Vector2(at.x-vs.x/2,36).clamp(Vector2(8,8),screen-vs).round()
 		if _choices.visible:
 			var cs := _choices.get_combined_minimum_size()
 			_choices.size = cs
-			var cx := at.x - 25.0 - cs.x if left else at.x + 25.0
-			if cx < MARGIN or cx+cs.x > screen.x-MARGIN:
-				y = cam.unproject_position(_choice_anchor.global_position).y+8
-				if is_instance_valid(other):
-					y = maxf(y,cam.unproject_position(other.global_position).y+8)
-			_choices.position = Vector2(cx,y).clamp(Vector2(MARGIN,TOP),screen-cs-Vector2(MARGIN,30)).round()
+			var x := at.x - cs.x * (0.78 if left else 0.22)
+			_choices.position = Vector2(clampf(x,12,screen.x-cs.x-12),screen.y-cs.y-36).round()
 
 
 # Puts a control over a person's head, kept on screen.

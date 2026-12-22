@@ -190,7 +190,12 @@ func update_hud(position3: Vector3, talking: bool) -> void:
 	location.text = Plan.NAMES[Plan.district(position3)]
 	location.visible = not talking
 	message.visible = not talking
-	_hint.text = "Enter   Read      •      1–3   Answer      •      Esc   Walk away" if talking else ""
+	_hint.text = ""
+	if talking:
+		var talk: TalkUI = get_parent().get_node("TalkUI")
+		_hint.text = "1–%d   Choose     •     ↑ ↓   Select     •     Click object to help" % talk._choices.get_child_count() if talk._choices.visible else "Click the line or press Enter"
+		if talk.can_leave:
+			_hint.text += "     •     Esc   Walk away"
 	for child in toolbar.get_children():
 		if child is Button:
 			child.visible = not talking

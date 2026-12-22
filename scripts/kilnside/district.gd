@@ -158,6 +158,13 @@ func _cast() -> void:
 		add_child(spot)
 		spots[id] = spot
 	for spot: SituationSpot in spots.values():
+		# Recolour the coat on this instance, never the shared imported body.
+		var outfit: Array = preload("res://scripts/ui/portrait.gd").CAST[spot.story_id]
+		for part: MeshInstance3D in spot.resident.find_children("*","MeshInstance3D",true,false):
+			if part.mesh and part.mesh.get_surface_count() > 0:
+				var base := part.get_active_material(0)
+				if base and base.resource_name.begins_with("cloth-"):
+					part.set_surface_override_material(0,KitMaterials.get_material(outfit[2],true))
 		var cue := spot.get_node("Cue") as CuePlayer
 		cue.hear_radius = 9
 		cue.listen_radius = 13
@@ -213,12 +220,15 @@ func _hours(minute: int) -> void:
 			b.shop_open = open
 
 
-func cut_away(hero: Vector3, cam: Camera3D) -> void:
+func cut_away(hero: Vector3, cam: Camera3D, other: Node3D = null) -> void:
 	var eye := hero + Vector3.UP
 	var end := eye + cam.global_basis.z * 28
 	for b in buildings:
 		var bounds := AABB(Vector3(-0.4,0,-b.depth-0.4), Vector3(b.width+0.8,b.top()+2,b.depth+0.8))
 		var hidden := bounds.intersects_segment(b.to_local(eye), b.to_local(end)) != null
+		if other and not hidden:
+			var face := other.global_position + Vector3.UP
+			hidden = bounds.intersects_segment(b.to_local(face),b.to_local(face + end - eye)) != null
 		if b.cut_away != hidden:
 			b.cut_away = hidden
 	art.cut_away(eye, end)

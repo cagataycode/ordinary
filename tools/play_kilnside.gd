@@ -154,7 +154,15 @@ func _idle() -> void:
 			var spot = game.town.spots[ui.other.story_id]
 			print("  ",Clock.describe()," ",spot.story_id," / ",spot.state().situation().title)
 			encounters += 1
-			_key(KEY_1 + ui._choices.get_child_count()-1)
+			if encounters == 1:
+				# Handle Fiona’s keys in the street instead of using a number.
+				var at: Vector3 = game.staging.items["fiona"].global_position
+				_tap(game.camera_rig.camera.unproject_position(at+Vector3.UP*0.1))
+				if ui._choice != ui._choices.get_child_count()-1:
+					_fail("couldn't pick up keys")
+					return
+			else:
+				_key(KEY_1 + ui._choices.get_child_count()-1)
 		elif ui.is_showing():
 			_key(KEY_ENTER)
 		elif Clock.is_running() and not game.player.is_moving():
@@ -165,11 +173,15 @@ func _idle() -> void:
 
 
 func _click(button: Button) -> void:
+	_tap(button.get_global_rect().get_center())
+
+
+func _tap(at: Vector2) -> void:
 	for pressed in [true,false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
 		event.pressed = pressed
-		event.position = button.get_global_rect().get_center()
+		event.position = at
 		event.global_position = event.position
 		get_viewport().push_input(event,true)
 

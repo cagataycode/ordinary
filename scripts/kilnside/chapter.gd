@@ -10,6 +10,7 @@ const Guide = preload("res://scripts/kilnside/guide.gd")
 enum Mode { LOADING, TITLE, INTRO, FREE, MAP, FESTIVAL, END }
 var mode := Mode.LOADING
 var town := District.new()
+var staging := preload("res://scripts/kilnside/stage.gd").new()
 var guide := Guide.new()
 var neighbours := preload("res://scripts/kilnside/neighbours.gd").new()
 var audio := preload("res://scripts/kilnside/soundscape.gd").new()
@@ -34,10 +35,11 @@ func _enter_tree() -> void:
 		$Level.get_node(path).free()
 	# Keep close to the navmesh at the tight corners between terraces.
 	$Player/NavigationAgent3D.path_desired_distance = 0.18
-	$Player.position = Vector3(3,0.05,4)
-	$CameraRig.yaw_degrees = 25
-	$CameraRig.pitch_degrees = -33
-	$CameraRig.zoom_index = 1
+	$Player.position = Vector3(3.9,0.05,3.2)
+	$CameraRig.yaw_degrees = 19
+	$CameraRig.pitch_degrees = -27
+	$CameraRig.zoom_index = 0
+	$CameraRig.framing = Vector3(-2.2,0.95,0.4)
 
 
 func _ready() -> void:
@@ -45,6 +47,8 @@ func _ready() -> void:
 	level.navigation_mesh.geometry_collision_mask = WORLD_LAYER
 	player.collision_mask |= 4
 	town.build(level)
+	add_child(staging)
+	staging.setup(town,player,$TalkUI)
 	add_child(audio)
 	audio.setup(player)
 	add_child(neighbours)
@@ -84,6 +88,7 @@ func _transition(next: Mode) -> void:
 	mode = next
 	guide.clear()
 	var free := mode == Mode.FREE
+	staging.visible = free
 	if free:
 		Clock.release(&"chapter")
 	else:
@@ -106,9 +111,11 @@ func _transition(next: Mode) -> void:
 func _start(resume: bool) -> void:
 	if mode != Mode.TITLE:
 		return
+	camera_rig.framing = Vector3.UP*0.65
 	if resume and _saved:
 		_place_hero(save.restore(_saved,town.spots))
 		town.refresh(Clock.day)
+		staging.reset(Clock.day)
 		$ColorSpread.repaint()
 		if Stories.book.ready_for_festival():
 			_festival()
@@ -198,7 +205,8 @@ func _physics_process(_delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	town.cut_away(player.global_position,camera_rig.camera)
+	camera_rig.companion = $TalkUI.other if mode == Mode.FREE and $TalkUI.is_showing() else null
+	town.cut_away(player.global_position,camera_rig.camera,camera_rig.companion)
 	audio.update(delta,player,mode in [Mode.FESTIVAL,Mode.END])
 	neighbours.update(delta,player.position,mode == Mode.FREE)
 	_light()

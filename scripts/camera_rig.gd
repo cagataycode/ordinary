@@ -20,6 +20,10 @@ extends Node3D
 
 @onready var camera: Camera3D = $Camera3D
 
+var companion: Node3D
+var framing := Vector3.ZERO
+var _angle := 0.0
+var _two_shot := 0.0
 var _focus := Vector3.ZERO
 var _yaw := 0.0
 var _rotate_tween: Tween
@@ -29,7 +33,7 @@ func _ready() -> void:
 	_yaw = yaw_degrees
 	camera.size = zoom_levels[zoom_index]
 	if target:
-		_focus = target.global_position
+		_focus = target.global_position + framing
 	_update_camera()
 
 
@@ -45,8 +49,26 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if target:
-		_focus = _focus.lerp(target.global_position, 1.0 - exp(-follow_sharpness * delta))
+	if not target:
+		return
+	var aim := target.global_position + framing
+	var near := is_instance_valid(companion) and target.global_position.distance_to(companion.global_position) < 4.0
+	var blend := 1.0 - exp(-follow_sharpness * delta)
+	var turn := 0.0
+	if near:
+		var separation := companion.global_position - target.global_position
+		var axis := rad_to_deg(atan2(-separation.z,separation.x))
+		# Preserve screen direction while opening up a head-on encounter.
+		var gap := wrapf(axis - _yaw,-90.0,90.0)
+		turn = gap - clampf(gap,-25,25)
+		aim = target.global_position + separation*0.5 + Vector3.UP*0.72
+	_angle = lerpf(_angle,turn,blend)
+	_two_shot = lerpf(_two_shot,1.0 if near else 0.0,blend)
+	if _two_shot < 0.001:
+		_two_shot = 0.0
+		_angle = 0.0
+	camera.size = lerpf(zoom_levels[zoom_index],4.7,_two_shot)
+	_focus = _focus.lerp(aim,blend)
 	_update_camera()
 
 
@@ -64,7 +86,7 @@ func set_zoom(index: int) -> void:
 
 
 func _update_camera() -> void:
-	var basis := Basis.from_euler(Vector3(deg_to_rad(pitch_degrees), deg_to_rad(_yaw), 0.0))
+	var basis := Basis.from_euler(Vector3(deg_to_rad(pitch_degrees+8*_two_shot), deg_to_rad(_yaw+_angle), 0.0))
 	var desired := _focus + basis.z * distance
 
 	# Snap the camera to whole render pixels in its own screen plane.
@@ -78,5 +100,5 @@ func _update_camera() -> void:
 
 ## Skip interpolation across a cut in the daily routine.
 func snap_to_target() -> void:
-	_focus = target.global_position
+	_focus = target.global_position + framing
 	_update_camera()

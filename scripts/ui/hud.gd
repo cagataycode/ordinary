@@ -5,8 +5,8 @@ extends CanvasLayer
 ## train, when they can go home). Top left, small, in the talk UI's style.
 ## Below the routine's cards, so a fade covers it.
 
-const FONT_SIZE := 9
-const MARGIN := 4.0
+const FONT_SIZE := 11
+const MARGIN := 10.0
 
 var _time: Label
 var _plan: Label
@@ -16,14 +16,26 @@ func _ready() -> void:
 	layer = 5
 	var theme := Theme.new()
 	theme.default_font_size = FONT_SIZE
+	var panel := PanelContainer.new()
+	panel.position = Vector2(MARGIN,MARGIN)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color("141b2ee8")
+	bg.border_color = Color("ffc165")
+	bg.border_width_left = 3
+	bg.set_content_margin_all(5)
+	bg.content_margin_left = 10
+	bg.content_margin_right = 10
+	panel.add_theme_stylebox_override("panel",bg)
+	add_child(panel)
 	var box := VBoxContainer.new()
 	box.theme = theme
-	box.position = Vector2(MARGIN, MARGIN)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_theme_constant_override(&"separation", 0)
-	add_child(box)
+	panel.add_child(box)
 	_time = _label(Color(0.98, 0.86, 0.55))
 	_plan = _label(Color(0.78, 0.78, 0.84))
+	_time.add_theme_font_size_override("font_size",12)
 	box.add_child(_time)
 	box.add_child(_plan)
 	_update()
