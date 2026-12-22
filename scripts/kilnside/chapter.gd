@@ -40,6 +40,9 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	level.navigation_mesh = level.navigation_mesh.duplicate()
+	level.navigation_mesh.geometry_collision_mask = WORLD_LAYER
+	player.collision_mask |= 4
 	town.build(level)
 	add_child(audio)
 	audio.setup(player)
@@ -178,7 +181,7 @@ func _light() -> void:
 	if hour == _light_hour:
 		return
 	_light_hour = hour
-	var daylight := clampf(minf(hour-5,21-hour)/3.0,0,1)
+	var daylight := clampf(minf(hour-4.5,21-hour)/3.0,0,1)
 	var sun: DirectionalLight3D = $Moon
 	sun.light_energy = lerpf(0.42,1.25,daylight)
 	sun.light_color = Color("a6b5ec").lerp(Color("ffdda5"),daylight)
@@ -200,6 +203,12 @@ func _map() -> void:
 		guide.show_map(player.position)
 
 
+func move_player_to(point: Vector3, hurry := false) -> void:
+	if town.art.shutter_panel.visible and town.rooms["bakery"].contains(point):
+		point = Plan.point("lyles")
+	super.move_player_to(point, hurry)
+
+
 func visit(address: String) -> void:
 	if not _can_plan():
 		return
@@ -207,7 +216,13 @@ func visit(address: String) -> void:
 		_transition(Mode.FREE)
 	if address == "lyles" and not town.art.shutter_panel.visible:
 		address = "bakery"
-	move_player_to(Plan.point(address),true)
+	var destination := Plan.point(address)
+	# If someone is there outside an encounter, stop beside them.
+	for spot: SituationSpot in town.spots.values():
+		if spot.resident.visible and spot.resident.position.is_equal_approx(destination) and not spot.is_waiting():
+			player.walk_to(spot.resident,1.2,true)
+			return
+	move_player_to(destination,true)
 
 
 func wait_for(minutes: int) -> void:
@@ -291,6 +306,7 @@ func _festival() -> void:
 	_skip = false
 	var art := town.art
 	art.festival.hide()
+	camera_rig.set_zoom(1)
 	_color_hero(0)
 	for spot: SituationSpot in town.spots.values():
 		spot.set_process(false)
@@ -309,7 +325,15 @@ func _festival() -> void:
 	guide.scene_card("Before nine" if Clock.is_weekend() else "The 8:20")
 	await _walk(Vector3(0,0,10))
 	Clock.set_time(Clock.day,GameTime.TRAIN_OUT)
-	art.train.position.x = -12
+	# Cut to the empty platform as the train leaves, then back to the turn.
+	if not Clock.is_weekend() and not _skip:
+		var halt: Node3D = town.places["platform"]
+		camera_rig.target = halt
+		camera_rig.snap_to_target()
+		art.train.position.x = 14
+		await _pause(2.6)
+		camera_rig.target = player
+		camera_rig.snap_to_target()
 	await _walk(Vector3(6,0,18))
 	await _pause(1.0)
 	Clock.set_time(Clock.day,20*60+45)
@@ -355,5 +379,6 @@ func _festival() -> void:
 func _exit_tree() -> void:
 	Clock.release(&"chapter")
 	Clock.release(&"work")
+	Clock.release(&"sleep")
 	Clock.release(&"talk")
 	Clock.waiting = false

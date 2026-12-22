@@ -24,6 +24,25 @@ func _ready() -> void:
 		var path := NavigationServer3D.map_get_path(map, Plan.point("home"), goal, true)
 		if path.is_empty() or path[-1].distance_to(goal) > 0.9:
 			failures.append(place)
+	# Exhaust the cast separately from the playthrough, which deliberately
+	# ends with some people still waiting. Check later moves and all props.
+	var count := 0
+	for day in 3:
+		for s in Stories.book.all():
+			if s.is_done():
+				continue
+			var spot: SituationSpot = game.town.spots[s.story.id]
+			var encounter := s.situation()
+			if spot.resident.position.distance_to(Plan.point(encounter.place)) > 0.1:
+				failures.append(encounter.title)
+			if not encounter.option(SituationOption.Kind.LEAVE):
+				failures.append(encounter.title)
+			s.choose(day, SituationOption.Kind.BE_THERE)
+			count += 1
+		Stories.book.settle(day+1)
+		game.town.refresh(day+1)
+	if count != 52 or game.town.art.changes.size() != 20:
+		failures.append("missing story steps or props")
 	if failures:
 		print("FAIL Kilnside routes: ", failures)
 		get_tree().quit(1)

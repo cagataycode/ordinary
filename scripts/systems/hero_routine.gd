@@ -118,7 +118,9 @@ func _on_arrived() -> void:
 
 func _sleep() -> void:
 	_busy = true
+	Clock.hold(&"sleep")
 	await _fade_to("")
+	Clock.release(&"sleep")
 	Clock.sleep()  # day_started puts the hero back out in the morning.
 
 

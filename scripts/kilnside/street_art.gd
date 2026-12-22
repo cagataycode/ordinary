@@ -9,7 +9,7 @@ var trolley := Node3D.new()
 var signs: Array[Label3D] = []
 var changes := {}
 var train := Node3D.new()
-var _route_lights: Array[Node3D] = []
+var _shutter_body: StaticBody3D
 
 
 func box(parent: Node3D, at: Vector3, size: Vector3, token: String) -> MeshInstance3D:
@@ -110,7 +110,10 @@ func build() -> void:
 			if w >= 2.9:
 				m.box(at-along*0.7-across*0.055,at+along*0.7+across*0.055+Vector3.UP*0.012,"road-line")
 			if j%16 == 6:
-				_prop(self,PropKit.Kind.LAMP,at-across*(w+0.6),90 if along.z else 0)
+				var lamp := at-across*(w+0.6)
+				if lamp.distance_to(Plan.point("home")) < 2:
+					lamp.x += 3.5
+				_prop(self,PropKit.Kind.LAMP,lamp,90 if along.z else 0)
 			elif j%16 == 14:
 				_prop(self,PropKit.Kind.BIN,at+across*(w+0.6))
 	for edge in [[-68,3,0.4,120],[-3,63,130,0.4],[62,3,0.4,120],[-3,-56,130,0.4]]:
@@ -220,7 +223,11 @@ func cut_away(eye: Vector3, end: Vector3) -> void:
 
 func shutter(b: Building) -> void:
 	b.add_child(shutter_panel)
-	box(shutter_panel,Vector3(3.5,1.35,0.24),Vector3(6.4,2.7,0.08),"t_shutter")
+	# Separate from the static bake so opening the shop doesn't need a rebake.
+	_shutter_body = _solid(Vector3(3.5,1.35,0.24),Vector3(6.4,2.7,0.08),shutter_panel)
+	_shutter_body.collision_layer = 4
+	for row in 21:
+		box(shutter_panel,Vector3(3.5,0.064+row*0.128,0.24),Vector3(6.4,0.124,0.08),"slate" if row%2 else "concrete-dark")
 	_label(shutter_panel,Vector3(3.5,1.6,0.32),"LYLE'S   /   EST. 2009")
 
 
@@ -255,6 +262,7 @@ func reflect(s: StoryState) -> void:
 	var id := s.story.id
 	if id == &"fiona":
 		shutter_panel.visible = s.state < StoryState.State.ACCEPTING
+		_shutter_body.collision_layer = 4 if shutter_panel.visible else 0
 	if not s.is_done() or changes.has(id):
 		return
 	var piece := Node3D.new()

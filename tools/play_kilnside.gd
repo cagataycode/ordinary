@@ -52,7 +52,9 @@ func _ready() -> void:
 		for retry in 5:
 			if Clock.day != day or game.mode != Mode.FREE:
 				break
-			game.guide.home.emit()
+			_key(KEY_M)
+			await get_tree().process_frame
+			_click(game.guide._buttons["Home"])
 			await _idle()
 		for s in Stories.book.all():
 			if s.state:
@@ -103,7 +105,9 @@ func _until(minute: int) -> void:
 		if Clock.minute >= minute:
 			return
 		var left := minute-Clock.minute
-		game.guide.wait_for.emit(180 if left >= 180 else (60 if left >= 60 else 15))
+		_key(KEY_M)
+		await get_tree().process_frame
+		_click(game.guide._buttons["+3 hours" if left >= 180 else ("+1 hour" if left >= 60 else "+15 min")])
 		await _idle()
 	_fail("wait")
 
@@ -118,7 +122,7 @@ func _go(title: String) -> void:
 			_fail("map " + title)
 			return
 		var dest: Button = game.guide._buttons[title]
-		dest.pressed.emit()
+		_click(dest)
 		var target: Vector3 = game.player.agent.target_position
 		await _idle()
 		if game.player.position.distance_to(target)<3.6 or game.mode != Mode.FREE:
@@ -147,6 +151,16 @@ func _idle() -> void:
 			if game.mode == Mode.FREE and not game.routine.is_busy() and Clock.is_running() and not game.player.is_moving():
 				return
 	_fail("stalled")
+
+
+func _click(button: Button) -> void:
+	for pressed in [true,false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = button.get_global_rect().get_center()
+		event.global_position = event.position
+		get_viewport().push_input(event,true)
 
 
 func _key(code: Key) -> void:

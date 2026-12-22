@@ -202,7 +202,7 @@ func _run() -> void:
 	var option := options[picked]
 	if option.kind != SituationOption.Kind.BE_THERE:
 		await _play(PackedStringArray(["hero: " + option.label]), false)
-	var reply := c.choose(option)
+	var reply := c.choose(option).duplicate()
 	if story_id == &"leon" and c.step() == 1 and option.kind == SituationOption.Kind.BE_THERE \
 			and Stories.book.state_of("kez").state > StoryState.State.WITHDRAWN:
 		reply[0] = "(Kez shows him how to draw the letters with a piece of charcoal.)"

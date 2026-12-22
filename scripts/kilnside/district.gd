@@ -122,6 +122,7 @@ func _bake_shop() -> void:
 	_bakery.shop_sign = "Lyle's"
 	_bakery.sign_board = "paint-oxblood"
 	_bakery.interior = true
+	_bakery.shop_open = false
 	var room := Room.new()
 	room.dado = "paint-oxblood"
 	_bakery.add_child(room)
@@ -181,6 +182,16 @@ func refresh(_day: int) -> void:
 			spot.cue_source.position = spot.position + Vector3(-1,0.6,0)
 		spot.reset_for_day()
 		art.reflect(s)
+	_bakery.shop_open = not art.shutter_panel.visible
+	var office: Building = shops["Job club"][0]
+	if Stories.book.state_of("malcolm").is_done():
+		office.shop_sign = "Kilnside Office"
+		office.ground_floor = Building.GroundFloor.SHOP
+	else:
+		office.ground_floor = Building.GroundFloor.SHUTTERED
+	var unit: Building = shops["To let"][0]
+	var warmth: float = areas[Plan.SQUARE].warmth
+	unit.shop_sign = "Cash loans" if warmth < 0 else ("Co-op" if warmth >= 0.6 else "To let")
 	_hour = -1
 	_hours(Clock.minute)
 

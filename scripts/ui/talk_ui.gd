@@ -173,6 +173,7 @@ func voice(anchor: Node3D, trait_name: String, text: String) -> void:
 func show_choices(anchor: Node3D, labels: PackedStringArray) -> void:
 	_choice_anchor = anchor
 	for child in _choices.get_children():
+		_choices.remove_child(child)
 		child.queue_free()
 	for i in labels.size():
 		var b := Button.new()
@@ -290,8 +291,13 @@ func _place() -> void:
 			_voice.position = Vector2(vx, y - vs.y - 2).clamp(Vector2(MARGIN, MARGIN), screen - vs - Vector2(MARGIN, MARGIN)).round()
 		if _choices.visible:
 			var cs := _choices.get_combined_minimum_size()
-			var cx := at.x - 18.0 - cs.x if left else at.x + 18.0
-			_choices.position = Vector2(cx, y).clamp(Vector2(MARGIN, MARGIN), screen - cs - Vector2(MARGIN, MARGIN)).round()
+			_choices.size = cs
+			var cx := at.x - 25.0 - cs.x if left else at.x + 25.0
+			if cx < MARGIN or cx+cs.x > screen.x-MARGIN:
+				y = cam.unproject_position(_choice_anchor.global_position).y+8
+				if is_instance_valid(other):
+					y = maxf(y,cam.unproject_position(other.global_position).y+8)
+			_choices.position = Vector2(cx,y).clamp(Vector2(MARGIN,TOP),screen-cs-Vector2(MARGIN,30)).round()
 
 
 # Puts a control over a person's head, kept on screen.
