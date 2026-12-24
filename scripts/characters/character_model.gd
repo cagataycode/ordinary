@@ -17,11 +17,14 @@ extends Node3D
 		if _posture:
 			_posture.stoop = value
 ## Degrees the arms are carried out from the body: about 12 for heavy builds.
-@export_range(0.0, 30.0) var arms_out := 0.0:
+@export_range(-15.0, 30.0) var arms_out := 0.0:
 	set(value):
 		arms_out = value
 		if _posture:
 			_posture.arms_out = value
+## How far the feet come in under the hips while standing, 0 to 1: the library's
+## standing clips plant them far apart. Walking and sitting are left alone.
+@export_range(0.0, 1.0) var feet_in := 0.0
 ## Scenes whose AnimationPlayers hold the clips, merged in order (on a name
 ## clash the first keeps it). Every body mapped to the humanoid profile can
 ## share them. Empty: the body's own clips.
@@ -77,6 +80,7 @@ func _ready() -> void:
 	_posture.slump = posture
 	_posture.stoop = stoop
 	_posture.arms_out = arms_out
+	_posture.feet_in = feet_in
 	skeleton.add_child(_posture)
 	_head_turn = HeadTurn.new()
 	_head_turn.name = "HeadTurn"
@@ -170,6 +174,8 @@ func _process(delta: float) -> void:
 	if _step_time >= step:
 		var steps := floorf(_step_time / step)
 		_step_time -= steps * step
+		var standing := String(_player.current_animation).begins_with("Idle")
+		_posture.feet_in = move_toward(_posture.feet_in, feet_in if standing else 0.0, feet_in * steps * step / blend)
 		_player.advance(steps * step)
 
 

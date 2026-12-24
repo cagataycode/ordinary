@@ -16,7 +16,10 @@ extends SkeletonModifier3D
 @export_range(0.0, 1.0) var stoop := 0.0
 ## Degrees the upper arms are carried out from the body, for heavy builds,
 ## whose clips would otherwise put the arms through the belly.
-@export_range(0.0, 30.0) var arms_out := 0.0
+@export_range(-15.0, 30.0) var arms_out := 0.0
+## How far the feet are brought in under the hips: 0 as animated, 1 right
+## below them. The library's standing clips plant them far apart.
+@export_range(0.0, 1.0) var feet_in := 0.0
 
 ## Per bone, in degrees at full slump and at full openness:
 ##   x  pitch: the top of the bone tips forward (a bone pointing down swings back)
@@ -68,7 +71,7 @@ var _axes := Basis.IDENTITY
 
 func _process_modification() -> void:
 	var skeleton := get_skeleton()
-	if skeleton == null or (is_zero_approx(slump) and is_zero_approx(stoop) and is_zero_approx(arms_out)):
+	if skeleton == null or (is_zero_approx(slump) and is_zero_approx(stoop) and is_zero_approx(arms_out) and is_zero_approx(feet_in)):
 		return
 	if _bones.is_empty():
 		_setup(skeleton)
@@ -79,14 +82,61 @@ func _process_modification() -> void:
 		var turn := Quaternion(_axes.x, deg_to_rad(degrees.x)) \
 				* Quaternion(_axes.y, deg_to_rad(degrees.y)) \
 				* Quaternion(_axes.z, deg_to_rad(degrees.z))
-		# Rotate the bone in skeleton space about its own joint: in the parent's
-		# frame that is parent⁻¹ · turn · parent, before the bone's own rotation.
-		var parent := skeleton.get_bone_parent(bone)
-		var parent_rot := Quaternion.IDENTITY
-		if parent >= 0:
-			parent_rot = skeleton.get_bone_global_pose(parent).basis.get_rotation_quaternion()
-		var local := skeleton.get_bone_pose_rotation(bone)
-		skeleton.set_bone_pose_rotation(bone, (parent_rot.inverse() * turn * parent_rot) * local)
+		_rotate(skeleton, bone, turn)
+	if not is_zero_approx(feet_in):
+		_close_stance(skeleton)
+
+
+# Rotates the bone in skeleton space about its own joint: in the parent's
+# frame that is parent⁻¹ · turn · parent, before the bone's own rotation.
+func _rotate(skeleton: Skeleton3D, bone: int, turn: Quaternion) -> void:
+	var parent := skeleton.get_bone_parent(bone)
+	var parent_rot := Quaternion.IDENTITY
+	if parent >= 0:
+		parent_rot = skeleton.get_bone_global_pose(parent).basis.get_rotation_quaternion()
+	var local := skeleton.get_bone_pose_rotation(bone)
+	skeleton.set_bone_pose_rotation(bone, (parent_rot.inverse() * turn * parent_rot) * local)
+
+
+# Moves both feet toward the hips along the ground, bending each knee to fit,
+# and raises the hips by what the straighter legs gain. The feet keep their
+# angle to the ground.
+func _close_stance(skeleton: Skeleton3D) -> void:
+	var legs: Array[Dictionary] = []
+	var rise := INF
+	for side: String in ["Left", "Right"]:
+		var leg := {thigh = skeleton.find_bone(side + "UpperLeg"),
+				shin = skeleton.find_bone(side + "LowerLeg"), foot = skeleton.find_bone(side + "Foot")}
+		if leg.values().has(-1):
+			return
+		leg.hip = skeleton.get_bone_global_pose(leg.thigh).origin
+		leg.flat = skeleton.get_bone_global_pose(leg.foot).basis.get_rotation_quaternion()
+		var reach: Vector3 = skeleton.get_bone_global_pose(leg.foot).origin - leg.hip
+		leg.to = Vector3(reach.x * (1.0 - feet_in), reach.y, reach.z * (1.0 - feet_in))
+		var across := Vector2(leg.to.x, leg.to.z).length_squared()
+		rise = minf(rise, sqrt(maxf(reach.length_squared() - across, 0.0)) + reach.y)
+		legs.append(leg)
+	for leg in legs:
+		leg.to.y -= rise
+		var knee := skeleton.get_bone_global_pose(leg.shin).origin
+		var upper: Vector3 = knee - leg.hip
+		var lower := skeleton.get_bone_global_pose(leg.foot).origin - knee
+		var bend := upper.angle_to(lower)
+		var a := upper.length()
+		var b := lower.length()
+		var wanted := acos(clampf((leg.to.length_squared() - a * a - b * b) / (2.0 * a * b), -1.0, 1.0))
+		var hinge := upper.cross(lower).normalized() if bend > 0.01 else _axes.x
+		_rotate(skeleton, leg.shin, Quaternion(hinge, wanted - bend))
+		var now: Vector3 = skeleton.get_bone_global_pose(leg.foot).origin - leg.hip
+		_rotate(skeleton, leg.thigh, Quaternion(now.normalized(), leg.to.normalized()))
+		var turned := skeleton.get_bone_global_pose(leg.foot).basis.get_rotation_quaternion()
+		_rotate(skeleton, leg.foot, leg.flat * turned.inverse())
+	var hips := skeleton.find_bone("Hips")
+	var parent := skeleton.get_bone_parent(hips)
+	var up := Vector3.UP * rise
+	if parent >= 0:
+		up = skeleton.get_bone_global_pose(parent).basis.inverse() * up
+	skeleton.set_bone_pose_position(hips, skeleton.get_bone_pose_position(hips) + up)
 
 
 func _setup(skeleton: Skeleton3D) -> void:
