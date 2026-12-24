@@ -24,7 +24,7 @@ extends Node3D
 			_posture.arms_out = value
 ## How far the feet come in under the hips while standing, 0 to 1: the library's
 ## standing clips plant them far apart. Walking and sitting are left alone.
-@export_range(0.0, 1.0) var feet_in := 0.0
+@export_range(0.0, 1.0) var feet_in := 0.68
 ## Scenes whose AnimationPlayers hold the clips, merged in order (on a name
 ## clash the first keeps it). Every body mapped to the humanoid profile can
 ## share them. Empty: the body's own clips.
