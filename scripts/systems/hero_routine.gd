@@ -43,6 +43,7 @@ var _was_waiting := false
 var _going_home := false
 var _card: ColorRect
 var _card_label: Label
+var _railway := preload("res://scripts/ui/railway.gd").new()
 var _watch: Label
 var _glance_left := 0.0
 var _skip := false
@@ -119,6 +120,8 @@ func _on_arrived() -> void:
 
 func _sleep() -> void:
 	_busy = true
+	_railway.travelling = false
+	_railway.time = 0.0
 	Clock.hold(&"sleep")
 	await _fade_to("")
 	Clock.release(&"sleep")
@@ -133,6 +136,8 @@ func wake(day: int) -> void:
 	if day != Clock.day or Stories.timeless:
 		return
 	_busy = true
+	_railway.travelling = false
+	_railway.time = 0.0
 	_card.visible = true
 	_card.modulate.a = 1.0
 	_put_hero(HOME)
@@ -170,10 +175,14 @@ func _catch_train() -> void:
 	_going_home = false
 	for spot: SituationSpot in get_tree().get_nodes_in_group(&"situation_spots"):
 		spot.abandon()
+	_railway.travelling = true
+	_railway.time = 0.0
+	_skip = false
 	await _fade_to("The 8:20.")
 	player.stop()
 	Clock.set_time(Clock.day, GameTime.TRAIN_BACK)
-	await get_tree().create_timer(WORK_SECONDS).timeout
+	while _railway.time < WORK_SECONDS and not _skip:
+		await get_tree().process_frame
 	_put_hero(HALT)
 	Clock.release(&"work")
 	returned_from_work.emit()
@@ -232,11 +241,14 @@ func _build_ui() -> void:
 		if e is InputEventMouseButton and e.pressed:
 			_skip = true)
 	add_child(_card)
+	_card.add_child(_railway)
 	_card_label = Label.new()
 	_card_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_card_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_card_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_card_label.add_theme_color_override(&"font_color", Color(0.78, 0.78, 0.84))
+	_card_label.offset_top = 143
+	_card_label.add_theme_font_size_override(&"font_size",24)
+	_card_label.add_theme_color_override(&"font_color",Color("fff0ce"))
 	_card.add_child(_card_label)
 	_card.visible = false
 
