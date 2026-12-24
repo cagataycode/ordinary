@@ -46,6 +46,8 @@ extends Node3D
 ## (docs/design.md#the-people). ColorSpread updates them each morning.
 @export var story_id: StringName
 
+## Clips that stand in place, so the feet come in under the hips.
+const STANDING := ["Interact", "Yes", "Consume", "PickUp_Table"]
 ## Merged clip libraries by source list, shared by every character that uses them.
 static var _libraries := {}
 
@@ -174,9 +176,15 @@ func _process(delta: float) -> void:
 	if _step_time >= step:
 		var steps := floorf(_step_time / step)
 		_step_time -= steps * step
-		var standing := String(_player.current_animation).begins_with("Idle")
-		_posture.feet_in = move_toward(_posture.feet_in, feet_in if standing else 0.0, feet_in * steps * step / blend)
+		_settle(steps * step / blend)
 		_player.advance(steps * step)
+
+
+# Eases the posture layer toward what the clip playing now needs.
+func _settle(share: float) -> void:
+	var clip := _player.current_animation
+	var standing := clip.begins_with("Idle") or clip in STANDING
+	_posture.feet_in = move_toward(_posture.feet_in, feet_in if standing else 0.0, feet_in * share)
 
 
 static func _shared_clips(sources: Array[PackedScene]) -> AnimationLibrary:
@@ -195,3 +203,4 @@ static func _shared_clips(sources: Array[PackedScene]) -> AnimationLibrary:
 			scene.free()
 		_libraries[key] = merged
 	return _libraries[key]
+
