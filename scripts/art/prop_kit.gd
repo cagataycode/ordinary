@@ -4,7 +4,7 @@ class_name PropKit
 ## seat, a shelter's open side). Each function returns the lights it wants as
 ## [{"kind": String, "position": Vector3 (local)}].
 
-enum Kind { LAMP, BENCH, BIN, BOLLARD, SHELTER, TREE, A_BOARD }
+enum Kind { LAMP, BENCH, BIN, BOLLARD, SHELTER, TREE, A_BOARD, PHONE_BOX }
 
 
 ## Builds `kind` at `origin`, turned `yaw` degrees about Y. Returns lights in
@@ -22,6 +22,7 @@ static func place(m: MeshKit, kind: Kind, origin: Vector3, yaw := 0.0, variant :
 		Kind.SHELTER: lights = shelter(m)
 		Kind.TREE: tree(m, variant)
 		Kind.A_BOARD: a_board(m)
+		Kind.PHONE_BOX: lights = phone_box(m)
 	m.xf = old
 	for l: Dictionary in lights:
 		l.position = old.call(origin + basis * l.position)
@@ -93,6 +94,34 @@ static func tree(m: MeshKit, variant: int) -> void:
 		m.box(c - Vector3(s, s * 0.8, s), c + Vector3(s, s * 0.8, s), tone)
 
 
+## A red telephone box, 0.9 m square, its door toward +Z.
+static func phone_box(m: MeshKit) -> Array:
+	const R := 0.45
+	const RED := "paint-oxblood"
+	m.box(Vector3(-R, 0, -R), Vector3(R, 0.1, R), "stone")
+	for x in [-R, R - 0.08]:
+		for z in [-R, R - 0.08]:
+			m.box(Vector3(x, 0.1, z), Vector3(x + 0.08, 2.15, z + 0.08), RED)
+	for side in 4:
+		var turn := Basis(Vector3.UP, side * PI / 2.0)
+		var old := m.xf
+		m.xf = func(p: Vector3) -> Vector3: return old.call(turn * p)
+		m.box(Vector3(-R + 0.08, 0.1, R - 0.07), Vector3(R - 0.08, 0.5, R - 0.01), RED)
+		m.box(Vector3(-R + 0.08, 0.5, R - 0.05), Vector3(R - 0.08, 2.05, R - 0.03), "glass" if side != 2 else RED)
+		for y in [0.8, 1.1, 1.4, 1.7, 2.0]:
+			m.box(Vector3(-R + 0.08, y, R - 0.06), Vector3(R - 0.08, y + 0.04, R - 0.01), RED)
+		for x in [-0.14, 0.1]:
+			m.box(Vector3(x, 0.5, R - 0.06), Vector3(x + 0.04, 2.05, R - 0.01), RED)
+		m.box(Vector3(-R, 2.15, R - 0.1), Vector3(R, 2.4, R + 0.02), RED)
+		m.box(Vector3(-0.34, 2.2, R + 0.02), Vector3(0.34, 2.34, R + 0.03), "window-warm")
+		m.xf = old
+	m.box(Vector3(-R, 2.4, -R), Vector3(R, 2.5, R), RED)
+	m.box(Vector3(-R + 0.1, 2.5, -R + 0.1), Vector3(R - 0.1, 2.58, R - 0.1), RED)
+	m.box(Vector3(-0.16, 0.95, -R + 0.08), Vector3(0.16, 1.5, -R + 0.2), "metal-dark")  # the telephone
+	m.box(Vector3(-0.24, 1.0, -R + 0.1), Vector3(-0.18, 1.4, -R + 0.2), "slate")
+	return [{"kind": "phone", "position": Vector3(0, 1.9, 0.1)}]
+
+
 static func a_board(m: MeshKit) -> void:
 	m.quad(Vector3(0, 0, 0.5), Vector3(0.6, 0, 0.5), Vector3(0.6, 0.9, 0.25), Vector3(0, 0.9, 0.25), "paint-oxblood")
 	m.quad(Vector3(0.6, 0, 0), Vector3(0, 0, 0), Vector3(0, 0.9, 0.25), Vector3(0.6, 0.9, 0.25), "paint-oxblood")
@@ -104,6 +133,7 @@ const LIGHTS := {
 	"lamp": ["lamp-sodium", 2.0, 6.0],
 	"shop": ["window-warm", 0.9, 3.5],
 	"shelter": ["screen-cold", 0.7, 3.0],
+	"phone": ["window-warm", 0.7, 2.6],
 }
 
 

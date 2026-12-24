@@ -1,5 +1,6 @@
 extends Node3D
-## Everything on Kiln Road the hero can use: Hana's shop and the counters
+## Everything on Kiln Road the hero can use: Hana's shop, the counters, the
+## vending machine, the phone box and the bus
 ## (docs/design.md#the-bag-and-money). Works out what using a thing does;
 ## BagUI shows the lists and reports what was picked.
 const Goods = preload("res://scripts/kilnside/goods.gd")
@@ -8,6 +9,8 @@ const Notebook = preload("res://scripts/kilnside/notebook.gd")
 const Plan = preload("res://scripts/kilnside/plan.gd")
 const View = preload("res://scripts/ui/bag_ui.gd")
 
+const FARE := 150
+const CALL := 40
 const TRIM := 600
 const HALF := 210
 const WASH := 300
@@ -16,6 +19,13 @@ const COUNTERS := {
 	"News": [&"news", "older_heavy"], "Charity": [&"charity", "older"], "Pharmacy": [&"pharmacy", "thin"],
 	"Greengrocer": [&"greengrocer", "broad"], "The Fryer": [&"fryer", "heavy"],
 }
+const STOPS := [
+	["Kilnside Halt", Vector3(34, 0, -42)], ["Civic Street", Vector3(35.6, 0, 11.4)],
+	["Basin Walk", Vector3(-31, 0, 50)], ["Pottery Row", Vector3(-19, 0, -30)],
+]
+const BUS_STOP := Vector3(-13.4, 0, 3.0)
+const PHONE := Vector3(-3.6, 0, 11.2)
+const VENDING := Vector3(-15.6, 0, 0.05)
 ## What the Echo prints once someone has given something back.
 const NEWS := {
 	&"edna": "Long table on Clay Street, Sundays. Bring a chair.", &"dev": "The lamps on Pottery Row are lit again.",
@@ -30,6 +40,7 @@ const NEWS := {
 
 var bag := Bag.new()
 var view := View.new()
+var bus := preload("res://scripts/kilnside/bus.gd").new()
 var things: Array[Usable] = []
 var _keepers: Array[Dictionary] = []
 var _game: Node
@@ -38,6 +49,9 @@ var _talk: TalkUI
 var _stalls := Node3D.new()
 var _goal: Usable
 var _shop := &""
+var _stuck := &""  # Paid for, and hanging in the vending machine.
+var _calls: Array[StoryState] = []
+var _listing := &""
 var _bubbles := {}
 var _rng := RandomNumberGenerator.new()
 
@@ -50,12 +64,16 @@ func setup(game: Node) -> void:
 	_rng.randomize()
 	add_child(_stalls)
 	_counters()
+	_street()
 	_rooms()
+	add_child(bus)
+	bus.setup([_hero])
 	view.setup(bag, game.guide)
 	game.guide.toolbar.add_child(view)
 	view.buy.connect(_buy)
 	view.use.connect(_use_item)
 	view.drop.connect(func(slot: int) -> void: bag.take(slot))
+	view.picked.connect(_picked)
 	view.closed.connect(func() -> void:
 		_shop = &""
 		Clock.release(&"shop"))
@@ -150,6 +168,32 @@ func _lay_out(parent: Node3D, stock: StringName) -> void:
 			_game.town.art.box(parent, at + Vector3(0, 0, 0.077), Vector3(0.12, 0.04, 0.012), paint[2])
 
 
+func _street() -> void:
+	var stop := Prop.new()
+	stop.kind = PropKit.Kind.SHELTER
+	add_child(stop)
+	stop.global_position = BUS_STOP
+	var ride := _thing(BUS_STOP + Vector3(1.8, 0, -0.5), BUS_STOP + Vector3(1.8, 0, 0.45), "Bus stop", "Catch the 14", _bus_list)
+	ride.half_width = 1.9
+	ride.height = 2.2
+	var perch := Marker3D.new()
+	stop.add_child(perch)
+	perch.position = Vector3(1.8, 0, -0.62)
+	perch.add_to_group(&"seats")
+	var box := Prop.new()
+	box.kind = PropKit.Kind.PHONE_BOX
+	add_child(box)
+	box.global_position = PHONE
+	var ring := _thing(PHONE, PHONE + Vector3(0, 0, 0.95), "Phone box", "Ring someone  " + Bag.money(CALL), _phone_list)
+	ring.height = 2.4
+	var machine := Fitting.new()
+	machine.kind = RoomKit.Kind.VENDING
+	machine.label = "DRINKS"
+	add_child(machine)
+	machine.global_position = VENDING
+	_thing(VENDING + Vector3(0, 0, 0.3), VENDING + Vector3(0, 0, 1.3), "Vending machine", "Buy something", _open_shop.bind(&"vending", null)).height = 1.8
+
+
 func _rooms() -> void:
 	var hana_shop: Room = _game.town.rooms["market"]
 	var till := hana_shop.to_global(Vector3(0.95, 0, -2.3))
@@ -179,6 +223,7 @@ func update(delta: float, playing: bool) -> void:
 		who.set_process(who.visible)
 		if k.has("goods"):
 			k.goods.visible = here
+	bus.update(delta, playing and Clock.is_running())
 	for t in things:
 		if t.has_meta(&"when"):
 			t.visible = t.get_meta(&"when").call()
@@ -302,13 +347,19 @@ func _charge(pence: int) -> bool:
 func _open_shop(stock: StringName, keeper: Node3D) -> void:
 	_shop = stock
 	_hold()
-	view.open_shop(Goods.SHOPS[stock])
+	var shop: Dictionary = Goods.SHOPS[stock].duplicate()
+	if stock == &"vending" and _stuck != &"":
+		shop.hello = "The %s is still hanging there." % Goods.title(_stuck).to_lower()
+	view.open_shop(shop)
 	if keeper is CharacterModel and keeper.visible:
 		keeper.gesture(&"Yes")
 
 
 func _buy(item: StringName) -> void:
 	if _shop == &"":
+		return
+	if _shop == &"vending" and _stuck != &"":
+		_thump()
 		return
 	if not bag.has_room():
 		view.answer("My bag's full.")
@@ -319,8 +370,21 @@ func _buy(item: StringName) -> void:
 		return
 	_game.audio.effect("coins")
 	act(&"Interact")
+	if _shop == &"vending" and _rng.randf() < 0.25:
+		bag.pay(price)
+		_stuck = item
+		view.answer("It stops halfway. Buy again to hit it.")
+		return
 	bag.buy(item, price)
-	view.answer(_thanks())
+	view.answer("%s, %s." % [Goods.title(item), Bag.money(price)] if _shop == &"vending" else _thanks())
+
+
+func _thump() -> void:
+	act(&"Interact")
+	_game.audio.effect("thump")
+	bag.add(_stuck)
+	_stuck = &""
+	view.answer("Clunk. There it is.")
 
 
 func _thanks() -> String:
@@ -384,6 +448,69 @@ func _read_paper() -> void:
 	view.open_page("Kilnside Echo", "%s   •   heard in town" % GameTime.weekday_name(Clock.day), lines)
 
 
+func _bus_list() -> void:
+	_listing = &"bus"
+	_hold()
+	var lines: Array[String] = []
+	for s in STOPS:
+		lines.append(s[0])
+	view.open_list("The 14", "Every twenty minutes, it says.", lines, Bag.money(FARE) + " a ride")
+
+
+func _phone_list() -> void:
+	_listing = &"phone"
+	_calls.clear()
+	var lines: Array[String] = ["The speaking clock"]
+	for s in Notebook.remembered():
+		if not s.is_done() and _calls.size() < 5 and not s.story.resident.begins_with("The "):
+			_calls.append(s)
+			lines.append(s.story.resident)
+	_hold()
+	view.open_list("Phone box", "It smells of rain and pennies.", lines, Bag.money(CALL) + " a call")
+
+
+func _picked(index: int) -> void:
+	var kind := _listing
+	view.close()
+	if kind == &"bus":
+		_ride(index)
+	else:
+		_ring(index)
+
+
+func _ride(index: int) -> void:
+	if not _time_for(10) or not _charge(FARE):
+		return
+	Clock.hold(&"bus")
+	await bus.board()
+	_hero.hide()
+	await get_tree().create_timer(0.4).timeout
+	bus.leave()
+	await get_tree().create_timer(1.3).timeout
+	Clock.release(&"bus")
+	await _game.routine.trip("The 14, to %s." % STOPS[index][0], STOPS[index][1], 10)
+	_game.camera_rig.snap_to_target()
+
+
+func _ring(index: int) -> void:
+	if not _charge(CALL):
+		return
+	_game.audio.effect("dial")
+	if index == 0:
+		say(_hero, "“At the third stroke it will be %s.”" % GameTime.format(Clock.minute), 3.6)
+		return
+	var s := _calls[index - 1]
+	var visit := Notebook.next_visit(s)
+	var who := name_of(_game.town.spots[s.story.id].resident)
+	if visit.is_empty():
+		say(_hero, "It rings out.")
+	elif visit.day == Clock.day and visit.at == Clock.minute:
+		say(_hero, "“%s here. I'm at %s now.”" % [who, Notebook.address(visit.place)], 4.2)
+	else:
+		var day := "" if visit.day == Clock.day else GameTime.weekday_name(visit.day) + ", "
+		say(_hero, "“%s here. %s, %s%s.”" % [who, Notebook.address(visit.place), day, GameTime.format(visit.at)], 4.2)
+
+
 # --- the bag --------------------------------------------------------------------------
 
 ## Plays a clip on the hero once, then lets them stand.
@@ -410,6 +537,13 @@ func _use_item(slot: int) -> void:
 	say(_hero, Goods.ITEMS[item].line)
 
 
+func name_of(who: Node3D) -> String:
+	var s := Stories.book.state_of(who.story_id) if who is CharacterModel and who.story_id != &"" else null
+	if s == null or s.last_visit() < 0 or s.story.resident.begins_with("The "):
+		return "them"
+	return s.story.resident.get_slice(" ", 0)
+
+
 # --- the day --------------------------------------------------------------------------
 
 func pay_day() -> void:
@@ -418,8 +552,9 @@ func pay_day() -> void:
 
 
 func snapshot() -> Dictionary:
-	return {bag = bag.snapshot()}
+	return {bag = bag.snapshot(), stuck = _stuck}
 
 
 func restore(saved: Dictionary) -> void:
 	bag.restore(saved.get("bag", {}), Goods.ITEMS)
+	_stuck = saved.get("stuck", &"")
