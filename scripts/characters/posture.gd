@@ -23,6 +23,13 @@ extends SkeletonModifier3D
 ## How far the feet reach ahead and behind, as a share of the clip's own
 ## stride. The library's jog is a long run; a slower one takes shorter steps.
 @export_range(0.0, 1.0) var stride := 1.0
+## Where the hands rest in this clip: "arms" (folded), "ear" (a phone in the
+## right hand) or "lap". The clips were made for one body, so on any other the
+## hands miss. `hold` eases it in and out, 0 to 1.
+var rest_on := &""
+var hold := 0.0
+## How far the front of the torso is ahead of the shoulders, in metres.
+var front := 0.11
 
 ## Per bone, in degrees at full slump and at full openness:
 ##   x  pitch: the top of the bone tips forward (a bone pointing down swings back)
@@ -75,10 +82,14 @@ var _axes := Basis.IDENTITY
 func _process_modification() -> void:
 	var skeleton := get_skeleton()
 	if skeleton == null or (is_zero_approx(slump) and is_zero_approx(stoop) and is_zero_approx(arms_out)
-			and is_zero_approx(feet_in) and is_equal_approx(stride, 1.0)):
+			and is_zero_approx(feet_in) and is_equal_approx(stride, 1.0) and is_zero_approx(hold)):
 		return
 	if _bones.is_empty():
 		_setup(skeleton)
+	var held := {}
+	if hold > 0.0:
+		for side: String in ["Left", "Right"]:
+			held[side] = skeleton.get_bone_global_pose(skeleton.find_bone(side + "Hand")).basis.get_rotation_quaternion()
 	var table := 1 if slump > 0.0 else 2
 	for entry: Array in _bones:
 		var bone: int = entry[0]
@@ -91,6 +102,8 @@ func _process_modification() -> void:
 		_close_stance(skeleton)
 	elif stride < 1.0:
 		_shorten_stride(skeleton)
+	if hold > 0.0:
+		_rest_hands(skeleton, held)
 
 
 # Rotates the bone in skeleton space about its own joint: in the parent's
@@ -159,6 +172,52 @@ func _shorten_stride(skeleton: Skeleton3D) -> void:
 		_reach(skeleton, side + "UpperLeg", side + "LowerLeg", side + "Foot",
 				pose.origin - _axes.z * ahead * (1.0 - stride), knee + _axes.z * 0.2)
 		_turn_to(skeleton, foot, pose.basis.get_rotation_quaternion())
+
+
+# Puts the hands where this body's own chest, ear or legs are.
+func _rest_hands(skeleton: Skeleton3D, held: Dictionary) -> void:
+	var at := func(bone: String) -> Vector3: return skeleton.get_bone_global_pose(skeleton.find_bone(bone)).origin
+	var left := _axes.x
+	var up := _axes.y
+	var ahead := _axes.z
+	var middle: Vector3 = (at.call("LeftUpperArm") + at.call("RightUpperArm")) * 0.5
+	var arm: float = (at.call("LeftLowerArm") as Vector3).distance_to(at.call("LeftUpperArm"))
+	for side: String in ["Left", "Right"]:
+		var out := left if side == "Left" else -left
+		var shoulder: Vector3 = at.call(side + "UpperArm")
+		var hand := skeleton.find_bone(side + "Hand")
+		var was: Vector3 = at.call(side + "Hand")
+		var elbow: Vector3 = at.call(side + "LowerArm")
+		var goal := was
+		var facing: Quaternion = held[side]
+		match rest_on:
+			&"arms":
+				# The left forearm lies over the right one, each hand on the other arm.
+				var over := side == "Left"
+				var half := absf((shoulder - middle).dot(left))
+				goal = middle - out * maxf(half - 0.05, 0.0) - up * arm * (0.66 if over else 0.84) \
+						+ ahead * (front + (0.07 if over else 0.015))
+				elbow = shoulder + out * 0.35 - up + ahead * 0.15
+			&"ear":
+				if side == "Left":
+					continue
+				var head: Transform3D = skeleton.get_bone_global_pose(skeleton.find_bone("Head"))
+				goal = head.origin + out * 0.125 - up * 0.07 + ahead * 0.03
+				elbow = shoulder + out * 0.6 - up + ahead * 0.5
+			&"lap":
+				var hip: Vector3 = at.call(side + "UpperLeg")
+				var knee: Vector3 = at.call(side + "LowerLeg")
+				# A fuller waist leaves less lap: the hands go nearer the knees.
+				goal = hip.lerp(knee, clampf(0.5 + (front - 0.11) * 3.0, 0.5, 0.72)) + up * 0.105
+				elbow = shoulder + out * 0.35 - up - ahead * 0.35
+		_reach(skeleton, side + "UpperArm", side + "LowerArm", side + "Hand", was.lerp(goal, hold), elbow)
+		if rest_on == &"arms":
+			# Fingers across the body, the lower hand tucked under the other arm.
+			var points := skeleton.get_bone_global_pose(hand).basis.y.normalized()
+			var across := (-out + up * 0.12 - ahead * (0.25 if side == "Left" else 0.5)).normalized()
+			_rotate(skeleton, hand, Quaternion.IDENTITY.slerp(Quaternion(points, across), hold))
+		else:
+			_turn_to(skeleton, hand, facing)
 
 
 # Bends a two-bone limb so its end lands on `goal`, its middle joint toward

@@ -22,6 +22,9 @@ extends Node3D
 		arms_out = value
 		if _posture:
 			_posture.arms_out = value
+## How far the front of the torso is ahead of the shoulders, in metres: folded
+## arms and hands on a lap go round it.
+@export var front := 0.11
 ## How far the feet come in under the hips while standing, 0 to 1: the library's
 ## standing clips plant them far apart. Walking and sitting are left alone.
 @export_range(0.0, 1.0) var feet_in := 0.68
@@ -49,6 +52,8 @@ extends Node3D
 
 ## Clips that stand in place, so the feet come in under the hips.
 const STANDING := ["Interact", "Yes", "Consume", "PickUp_Table"]
+## Clips whose hands rest on the body (Posture.rest_on).
+const HANDS := {&"Idle_FoldArms": &"arms", &"Idle_TalkingPhone": &"ear", &"Sitting_Idle": &"lap"}
 ## Parts of a library clip that loop: name, clip, from and to in seconds. The
 ## library's kneeling repair stands up again at its end.
 const SECTIONS := [[&"Fixing", &"Fixing_Kneeling", 1.0, 4.0]]
@@ -89,6 +94,7 @@ func _ready() -> void:
 	_posture.stoop = stoop
 	_posture.arms_out = arms_out
 	_posture.feet_in = feet_in
+	_posture.front = front
 	skeleton.add_child(_posture)
 	_head_turn = HeadTurn.new()
 	_head_turn.name = "HeadTurn"
@@ -195,6 +201,10 @@ func _settle(share: float) -> void:
 	var standing := clip.begins_with("Idle") or clip in STANDING
 	_posture.feet_in = move_toward(_posture.feet_in, feet_in if standing else 0.0, feet_in * share)
 	_posture.stride = move_toward(_posture.stride, _stride if clip == "Jog_Fwd" else 1.0, share)
+	var hands: StringName = HANDS.get(StringName(clip), &"")
+	if not hands.is_empty():
+		_posture.rest_on = hands
+	_posture.hold = move_toward(_posture.hold, 0.0 if hands.is_empty() else 1.0, share)
 
 
 static func _shared_clips(sources: Array[PackedScene]) -> AnimationLibrary:

@@ -8,6 +8,7 @@
 [node name="Leon" type="Node3D"]
 script = ExtResource("1_model")
 arms_out = -5.0
+front = 0.08
 clip_sources = Array[PackedScene]([ExtResource("3_clips"), ExtResource("4_clips")])
 
 [node name="leon" parent="." instance=ExtResource("2_body")]
