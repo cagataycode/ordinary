@@ -9,7 +9,7 @@ How to set up, check and test the game. The design is in
 | Tool | Version | Used for |
 | --- | --- | --- |
 | Godot | 4.6.3 stable (Forward+) | the game, tests, screenshots |
-| Blender | 5.3.0 | `tools/art/make_character.py` |
+| Blender | 5.3.0 | `tools/art/make_body.py` |
 | Python | 3 (3.14 used) | `tools/art/make_textures.py`, `kenney_aid.py` |
 
 `tools/godot.sh` finds Godot (`$GODOT`, then `godot` on the PATH, then
@@ -38,7 +38,7 @@ All of these run from the project folder.
 | Open the original street for art work, in timeless mode | `tools/godot.sh --path . res://scenes/main.tscn` |
 | Screenshots of the game | `tools/godot.sh --path . -s res://tools/capture.gd -- --out <folder> [options]` (options are listed at the top of `tools/capture.gd`) |
 | Rebuild the renders that come from test scenes into `build/renders/`, to compare with `docs/renders/` | `tools/renders.sh` |
-| Build a character in Blender | `/Applications/Blender.app/Contents/MacOS/Blender -b -P tools/art/make_character.py -- --look hero` |
+| Build a character's body in Blender (looks are listed in the script) | `/Applications/Blender.app/Contents/MacOS/Blender -b -P tools/art/make_body.py -- --look hero` |
 | Paint the street textures | `python3 tools/art/make_textures.py` |
 
 ## Tests
