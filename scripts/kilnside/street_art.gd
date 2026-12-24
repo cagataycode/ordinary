@@ -232,11 +232,8 @@ func shutter(b: Building) -> void:
 
 
 func _glow(parent: Node3D, at: Vector3) -> void:
-	var light := OmniLight3D.new()
+	var light := Lighting.lamp(Color("ffac56"),2.1,7)
 	light.position = at
-	light.light_color = Color("ffac56")
-	light.light_energy = 2.1
-	light.omni_range = 7
 	parent.add_child(light)
 
 
@@ -348,8 +345,5 @@ func lantern(actor: CharacterModel, i: int) -> void:
 		box(light,Vector3.UP*0.18*side,Vector3(0.29,0.042,0.29),"wood")
 		box(light,Vector3(0.095*side,0.26,0),Vector3(0.021,0.18,0.022),"wood")
 	box(light,Vector3.UP*0.35,Vector3(0.21,0.02,0.02),"wood")
-	var lamp := OmniLight3D.new()
-	lamp.light_color = Palette.color(LIGHTS[i%4])
-	lamp.light_energy = 0.9
-	lamp.omni_range = 2.8
-	light.add_child(lamp)
+	light.add_child(Lighting.lamp(Palette.color(LIGHTS[i%4]),0.9,2.8))
+	Lighting.moving(light)

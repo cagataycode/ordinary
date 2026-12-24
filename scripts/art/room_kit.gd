@@ -37,11 +37,11 @@ const SIZE := {
 	Kind.PLANT: Vector2(0.4, 0.4),
 }
 
-## Lights: [palette token, energy, range, shadows], as PropKit.LIGHTS.
+## Lights: [palette token, energy, range], as PropKit.LIGHTS.
 const LIGHTS := {
-	"tube": ["screen-cold", 0.55, 4.5, false],
-	"dial": ["window-warm", 0.25, 1.2, false],
-	"vending": ["window-warm", 0.35, 1.6, false],
+	"tube": ["screen-cold", 0.55, 4.5],
+	"dial": ["window-warm", 0.25, 1.2],
+	"vending": ["window-warm", 0.35, 1.6],
 }
 
 ## Small print: 7 texels tall, about 15 cm.
@@ -84,12 +84,7 @@ static func place(m: MeshKit, kind: Kind, origin: Vector3, yaw := 0.0, variant :
 
 static func make_light(kind: String) -> OmniLight3D:
 	var spec: Array = LIGHTS[kind]
-	var light := OmniLight3D.new()
-	light.light_color = Palette.color(spec[0])
-	light.light_energy = spec[1]
-	light.omni_range = spec[2]
-	light.shadow_enabled = spec[3]
-	return light
+	return Lighting.lamp(Palette.color(spec[0]), spec[1], spec[2])
 
 
 # --- painted text -----------------------------------------------------------------

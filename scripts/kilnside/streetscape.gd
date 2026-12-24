@@ -29,12 +29,9 @@ func _block(p: Vector3,size: Vector3,tone: String) -> void:
 
 
 func _light(p: Vector3, color: String, energy: float, reach: float) -> void:
-	var lamp := OmniLight3D.new()
-	lamp.light_color = Color(color)
+	var lamp := Lighting.lamp(Color(color),energy,reach)
 	lamp.position = p
-	lamp.light_energy = energy
-	lamp.set_meta("power",energy)
-	lamp.omni_range = reach
+	lamp.set_meta("power",lamp.light_energy)
 	lamps.append(lamp)
 	add_child(lamp)
 

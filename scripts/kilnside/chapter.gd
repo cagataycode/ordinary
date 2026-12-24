@@ -11,6 +11,7 @@ enum Mode { LOADING, TITLE, INTRO, FREE, MAP, FESTIVAL, END }
 var mode := Mode.LOADING
 var town := District.new()
 var weather := preload("res://scripts/kilnside/weather.gd").new()
+var lighting := Lighting.new()
 var staging := preload("res://scripts/kilnside/stage.gd").new()
 var guide := Guide.new()
 var neighbours := preload("res://scripts/kilnside/neighbours.gd").new()
@@ -54,6 +55,7 @@ func _ready() -> void:
 	body.shape = body.shape.duplicate()
 	body.shape.radius = 0.28
 	town.build(level)
+	add_child(lighting)
 	add_child(weather)
 	weather.setup(camera_rig.camera)
 	add_child(staging)
@@ -74,9 +76,9 @@ func _ready() -> void:
 	guide.home.connect(go_home)
 	guide.skip.connect(func(): _skip = true)
 	guide.replay.connect(_festival)
+	guide.quit.connect(_quit)
 	Clock.day_started.connect(_morning)
 	routine.returned_from_work.connect(checkpoint)
-	guide.quit.connect(_quit)
 	for spot: SituationSpot in town.spots.values():
 		spot.completed.connect(_after_encounter)
 	for mesh in player.character.find_children("*","GeometryInstance3D",true,false):
@@ -122,9 +124,9 @@ func _start(resume: bool) -> void:
 	if mode != Mode.TITLE:
 		return
 	camera_rig.framing = Vector3.UP*0.65
+	camera_rig.set_zoom(1)
 	if resume and _saved:
 		_place_hero(save.restore(_saved,town.spots))
-	camera_rig.set_zoom(1)
 		town.refresh(Clock.day)
 		staging.reset(Clock.day)
 		$ColorSpread.repaint()
@@ -223,6 +225,7 @@ func _process(delta: float) -> void:
 	if _procession:
 		_march(delta)
 	_light()
+	lighting.update(player.global_position,delta)
 	weather.follow(player.position,town.rooms.laundrette.hero_inside or town.rooms.bakery.hero_inside,town.art.festival.visible)
 	if mode != Mode.FREE:
 		return
@@ -248,15 +251,11 @@ func _light() -> void:
 	var gold := maxf(0.0,1.0-minf(absf(hour-7.0),absf(hour-18.0))/2.7)
 	var sun: DirectionalLight3D = $Moon
 	sun.rotation = Vector3(-0.49-daylight*0.49,1.04 if hour < 12 else -0.97,0.0)
-	sun.light_energy = lerpf(0.44,1.84,daylight)+gold*0.52
+	sun.light_energy = lerpf(0.8,1.84,daylight)+gold*0.52
 	sun.light_color = Color("7d9de5").lerp(Color("ffecba"),daylight).lerp(Color("ff9957"),gold)
 	var env: Environment = $WorldEnvironment.environment
 	env.ambient_light_color = Color("515c9a").lerp(Color("b2c7dc"),daylight)
-	env.ambient_light_energy = lerpf(0.64,0.91,daylight)
-	env.ssao_enabled = true
-	env.ssao_radius = 1.4
-	env.ssao_intensity = 2.2
-	env.ssao_power = 1.6
+	env.ambient_light_energy = lerpf(0.3,0.46,daylight)
 	town.dressing.light_level(1-daylight)
 	weather.light(hour,1-daylight,title,town.art.festival.visible)
 

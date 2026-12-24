@@ -53,10 +53,10 @@ What they imply:
 - Low-poly 3D rendered at **1280×720** for a pixel-art look (changed 2026-12-24, from 640×360), with an orthographic camera rotating in fixed steps. On a 2560×1440 monitor every pixel is exactly doubled. The interface keeps its own 640×360 grid, scaled up by two.
 - **Pixel density reference:** _Project Zomboid_. Characters about **115 render pixels tall**, roughly a seventh of the screen height, with the camera moving in close for conversations so gestures and faces read clearly.
 - Camera, for a 1.6-unit-tall character:
-  - Default orthographic size **7.5** (about 13 m of street visible across), with wider levels of 10 and 14 for travel.
+  - Default orthographic size **10** (about 18 m of street visible across), a closer level of 7.5 and a wider one of 14 for travel.
   - Pitch **−25°** (anywhere from −20° to −25° works), so building fronts and faces carry the detail rather than roofs and ground.
-- Textures painted at about **1 texel per screen pixel** (48 texels per meter at the default zoom). The toon shader's `grain_scale` matches that density (48).
-- Lighting carries the mood: lit windows, lamp pools, signs, weather.
+- Textures are still painted at **48 texels per meter**. The picture now has 72 render pixels per meter at the default zoom, which the toon shader's `grain_scale` matches, so walls and ground need repainting in more detail.
+- Lighting carries the mood: lit windows, lamp pools, signs, weather. Light bounces off surfaces, bright signs glow, and the six lamps nearest the hero cast shadows (`scripts/art/lighting.gd`). The target is 60 frames a second at 1440p on an M1 Mac.
 - A muted, desaturated night palette is the starting look. Color returns where people have been helped, spreading out from their places ([Area warmth](#area-warmth)).
 
 ## Opening and play

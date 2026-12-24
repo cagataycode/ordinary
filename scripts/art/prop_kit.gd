@@ -99,19 +99,14 @@ static func a_board(m: MeshKit) -> void:
 	m.quad(Vector3(0.08, 0.3, 0.46), Vector3(0.52, 0.3, 0.46), Vector3(0.52, 0.82, 0.29), Vector3(0.08, 0.82, 0.29), "frame")
 
 
-## Light settings by kind: [color token, energy, range m, shadows].
+## Light settings by kind: [color token, energy, range m].
 const LIGHTS := {
-	"lamp": ["lamp-sodium", 2.0, 6.0, true],
-	"shop": ["window-warm", 0.9, 3.5, false],
-	"shelter": ["screen-cold", 0.7, 3.0, false],
+	"lamp": ["lamp-sodium", 2.0, 6.0],
+	"shop": ["window-warm", 0.9, 3.5],
+	"shelter": ["screen-cold", 0.7, 3.0],
 }
 
 
 static func make_light(kind: String) -> OmniLight3D:
 	var spec: Array = LIGHTS[kind]
-	var light := OmniLight3D.new()
-	light.light_color = Palette.color(spec[0])
-	light.light_energy = spec[1]
-	light.omni_range = spec[2]
-	light.shadow_enabled = spec[3]
-	return light
+	return Lighting.lamp(Palette.color(spec[0]), spec[1], spec[2])

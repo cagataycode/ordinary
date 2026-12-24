@@ -62,6 +62,7 @@ func setup(art: Node3D, ui: TalkUI) -> void:
 			"hat":
 				art.box(item,Vector3.UP*0.06,Vector3(0.55,0.08,0.48),"cloth-mustard")
 				art.box(item,Vector3.UP*0.18,Vector3(0.37,0.18,0.34),"cloth-mustard")
+		Lighting.moving(item)
 		_sites.append({at=at,owner=owner,walker=walker,item=item,heard=false})
 
 

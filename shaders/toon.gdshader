@@ -13,8 +13,8 @@ uniform float bands : hint_range(1.0, 8.0, 1.0) = 3.0;
 // Strength of the per-texel colour noise. 0 = flat colour.
 uniform float grain : hint_range(0.0, 0.3) = 0.08;
 // Noise cells per world unit. Roughly match the on-screen pixel density:
-// 360 render pixels / 7.5 units (the camera's default zoom) = 48.
-uniform float grain_scale = 48.0;
+// 720 render pixels / 10 units (the camera's everyday zoom) = 72.
+uniform float grain_scale = 72.0;
 // Light the surface gives off: emission colour x emission_texture x energy.
 uniform vec3 emission : source_color = vec3(0.0);
 uniform sampler2D emission_texture : source_color, filter_nearest, repeat_enable, hint_default_white;
@@ -61,7 +61,8 @@ void light() {
 	float facing = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
 	float lit = floor(facing * bands + 0.5) / bands * ATTENUATION;
 	if (!LIGHT_IS_DIRECTIONAL) {
-		lit = (0.14 + facing * 0.86) * ATTENUATION * 1.45;
+		// Level off right beside a lamp, so pale walls and coats keep their color.
+		lit = (0.14 + facing * 0.86) * (1.0 - exp(-ATTENUATION * 1.45));
 	}
 	DIFFUSE_LIGHT += lit * LIGHT_COLOR / PI;
 }

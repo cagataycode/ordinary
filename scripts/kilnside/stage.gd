@@ -26,6 +26,7 @@ func setup(town: Node3D, player: Player, talk: TalkUI) -> void:
 		add_child(item)
 		items[spot.story_id] = item
 		_make(item,spot.story_id)
+		Lighting.moving(item)
 	Clock.minute_passed.connect(_sync)
 	Clock.day_started.connect(reset)
 	reset(Clock.day)

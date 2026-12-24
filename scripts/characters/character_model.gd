@@ -62,6 +62,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	Lighting.person(self)
 	_player = find_children("*", "AnimationPlayer", true, false).front()
 	var skeleton := find_children("*", "Skeleton3D", true, false).front() as Skeleton3D
 	if not clip_sources.is_empty():

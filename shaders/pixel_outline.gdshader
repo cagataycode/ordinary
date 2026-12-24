@@ -33,8 +33,8 @@ uniform vec3 tint_full : source_color = vec3(1.05, 1.0, 0.93);
 uniform vec3 tint_dark : source_color = vec3(0.9, 0.96, 1.08);
 // How much darker a resident gets per point of strain.
 uniform float strain_darken : hint_range(0.0, 0.5) = 0.2;
-// Dither cells per meter along a patch's edge: 24 is 2 screen pixels at the default zoom.
-uniform float dither_scale = 24.0;
+// Dither cells per meter along a patch's edge: 36 is 2 render pixels at the everyday zoom.
+uniform float dither_scale = 36.0;
 
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_nearest;
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
@@ -120,15 +120,27 @@ vec3 light_spill(vec2 uv, vec2 px) {
 	return min(halo,vec3(0.38));
 }
 
-vec3 sheen(vec2 uv, vec2 px, vec3 world) {
+// Smooth noise, 0..1, one bump per unit.
+float bumps(vec2 p) {
+	vec2 cell = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = mix(hash(vec3(cell, 3.0)), hash(vec3(cell + vec2(1.0, 0.0), 3.0)), f.x);
+	float b = mix(hash(vec3(cell + vec2(0.0, 1.0), 3.0)), hash(vec3(cell + vec2(1.0), 3.0)), f.x);
+	return mix(a, b, f.y);
+}
+
+// `density` is render pixels per meter.
+vec3 sheen(vec2 uv, vec2 px, vec3 world, float density) {
 	// Narrow, broken reflections on the ground, stretched down the screen.
 	float fleck = hash(floor(world * vec3(5.5, 1.0, 29.0)));
-	float pool = sin(world.x * 2.8 + cos(world.z * 4.1)) + cos(world.z * 3.1 + world.x);
-	float gloss = smoothstep(-0.2, 1.6, pool + fleck * 0.9);
+	// Water lies in uneven puddles of different sizes, with a damp film between.
+	float pool = bumps(world.xz * 0.45) * 0.6 + bumps(world.xz * 1.6) * 0.4;
+	float gloss = 0.18 + 0.82 * smoothstep(0.4, 0.68, pool + (fleck - 0.5) * 0.12);
 	vec3 reflection = vec3(0.0);
 	for (int i = 0; i < 9; i++) {
 		float t = (float(i) + fleck) / 9.0;
-		vec2 at = uv + vec2((fleck - 0.5) * 11.0 * t, -5.0 - t * 170.0) * px;
+		vec2 at = uv + vec2((fleck - 0.5) * 0.23 * t, -0.1 - t * 3.5) * density * px;
 		vec3 lamp = texture(screen_texture, at).rgb;
 		reflection += max(lamp - 0.075, 0.0) * (1.0 - 0.68 * t) * step(0.0, at.y);
 	}
@@ -220,9 +232,12 @@ void fragment() {
 	ALBEDO = mix(ALBEDO, color, lit * 0.75 * step(0.8,roughness));
 	if (roughness < 0.8 && raw_depth > 0.0) {
 		ALBEDO *= 1.35;
+		// People never shine: the brightest clothes ease off below the glow.
+		float peak = max(max(ALBEDO.r, ALBEDO.g), ALBEDO.b);
+		ALBEDO *= peak > 0.6 ? (1.0 - 0.4 * exp((0.6 - peak) / 0.9)) / peak : 1.0;
 		ALBEDO += vec3(0.02,0.014,0.009) * smoothstep(0.38,0.94,1.0-abs(normal.z));
 	} else if (wetness > 0.0 && world.y > -0.07 && world.y < 0.085 && !(world.z < 0.0 && world.z > -6.0 && world.x > 0.0 && world.x < 14.0)) {
-		ALBEDO = ALBEDO * (1.0-wetness*0.19) + wetness * sheen(uv,px,world);
+		ALBEDO = ALBEDO * (1.0-wetness*0.19) + wetness * sheen(uv,px,world,VIEWPORT_SIZE.y * PROJECTION_MATRIX[1][1] * 0.5);
 	}
 	ALBEDO = max(vec3(0.0),ALBEDO - vec3(0.008,0.005,0.0));
 	ALBEDO += vec3(0.007,0.009,0.021) * (1.0 - lit);
