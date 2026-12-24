@@ -1,12 +1,21 @@
 extends Node3D
-## What the hero does with the things in their bag
-## (docs/design.md#the-bag-and-money). BagUI shows it and reports what was picked.
+## Everything on Kiln Road the hero can use: Hana's shop and the counters
+## (docs/design.md#the-bag-and-money). Works out what using a thing does;
+## BagUI shows the lists and reports what was picked.
 const Goods = preload("res://scripts/kilnside/goods.gd")
 const Icons = preload("res://scripts/ui/icons.gd")
 const Notebook = preload("res://scripts/kilnside/notebook.gd")
 const Plan = preload("res://scripts/kilnside/plan.gd")
 const View = preload("res://scripts/ui/bag_ui.gd")
 
+const TRIM := 600
+const HALF := 210
+const WASH := 300
+## Shops with a counter outside: what they sell and who stands behind it.
+const COUNTERS := {
+	"News": [&"news", "older_heavy"], "Charity": [&"charity", "older"], "Pharmacy": [&"pharmacy", "thin"],
+	"Greengrocer": [&"greengrocer", "broad"], "The Fryer": [&"fryer", "heavy"],
+}
 ## What the Echo prints once someone has given something back.
 const NEWS := {
 	&"edna": "Long table on Clay Street, Sundays. Bring a chair.", &"dev": "The lamps on Pottery Row are lit again.",
@@ -21,30 +30,234 @@ const NEWS := {
 
 var bag := Bag.new()
 var view := View.new()
+var things: Array[Usable] = []
+var _keepers: Array[Dictionary] = []
 var _game: Node
 var _hero: Player
 var _talk: TalkUI
+var _stalls := Node3D.new()
+var _goal: Usable
+var _shop := &""
 var _bubbles := {}
 var _rng := RandomNumberGenerator.new()
 
 
+## Builds what stands on the street. Call before the navmesh is baked.
 func setup(game: Node) -> void:
 	_game = game
 	_hero = game.player
 	_talk = game.get_node("TalkUI")
 	_rng.randomize()
+	add_child(_stalls)
+	_counters()
+	_rooms()
 	view.setup(bag, game.guide)
 	game.guide.toolbar.add_child(view)
+	view.buy.connect(_buy)
 	view.use.connect(_use_item)
 	view.drop.connect(func(slot: int) -> void: bag.take(slot))
-	view.closed.connect(func() -> void: Clock.release(&"shop"))
+	view.closed.connect(func() -> void:
+		_shop = &""
+		Clock.release(&"shop"))
+	_hero.destination_reached.connect(_arrived)
+
+
+# --- what stands on the street --------------------------------------------------------
+
+func _thing(at: Vector3, stand: Vector3, title: String, prompt: String, action: Callable) -> Usable:
+	var t := Usable.new()
+	t.title = title
+	t.prompt = prompt
+	t.stand = stand
+	t.action = action
+	add_child(t)
+	t.global_position = at
+	things.append(t)
+	return t
+
+
+func _keeper(body: String, at: Vector3, turn: float, open: Callable) -> CharacterModel:
+	var who := load("res://scenes/characters/%s.tscn" % body).instantiate() as CharacterModel
+	_stalls.add_child(who)
+	who.global_position = at
+	who.rotation.y = turn
+	_keepers.append({body = who, open = open, turn = turn})
+	return who
+
+
+func is_open(title: String) -> bool:
+	if title == "Barber" and Clock.weekday() == 6:
+		return false
+	var hours: Vector2i = _game.town.shops[title][1]
+	var hour := floori(Clock.minute / 60.0)
+	return hour >= hours.x and hour < hours.y
+
+
+func _shut_line(title: String) -> String:
+	return "Shut Sundays." if title == "Barber" and Clock.weekday() == 6 else "Shut. Open from %d." % _game.town.shops[title][1].x
+
+
+func _counters() -> void:
+	for title: String in COUNTERS:
+		var shop: Building = _game.town.shops[title][0]
+		var stock: StringName = COUNTERS[title][0]
+		var door := shop.shop_door()
+		var out := shop.global_basis.z
+		var turn := shop.global_rotation.y
+		var open := is_open.bind(title)
+		var stall := Node3D.new()
+		_stalls.add_child(stall)
+		stall.global_position = door + out * 0.5
+		stall.rotation.y = turn
+		var counter := Fitting.new()
+		counter.kind = RoomKit.Kind.COUNTER
+		stall.add_child(counter)
+		var goods := Node3D.new()
+		stall.add_child(goods)
+		_lay_out(goods, stock)
+		var keeper := _keeper(COUNTERS[title][1], door + out * 0.12, turn, open)
+		_keepers[-1].goods = goods
+		var t := _thing(door + out * 0.8, door + out * 1.75, Goods.SHOPS[stock].title, "Buy something", _open_shop.bind(stock, keeper))
+		t.open = open
+		t.shut_title = title
+		t.half_width = 0.9
+	var barber: Building = _game.town.shops["Barber"][0]
+	var chair := barber.shop_door()
+	var facing := barber.global_basis.z
+	var cutter := _keeper("tall", chair + facing * 0.12, barber.global_rotation.y, is_open.bind("Barber"))
+	var trim := _thing(chair, chair + facing * 1.4, "Barber", "Have a trim  " + Bag.money(TRIM), _trim.bind(cutter))
+	trim.open = is_open.bind("Barber")
+	trim.shut_title = "Barber"
+	for title: String in ["Navigation", "Lucky Star"]:
+		var pub: Building = _game.town.shops[title][0]
+		var at := pub.shop_door()
+		var half := title == "Navigation"
+		var t := _thing(at, at + pub.global_basis.z * 1.1, "The Navigation" if half else title,
+				"Have a half  " + Bag.money(HALF) if half else "Look in", _half if half else _look_in)
+		t.open = is_open.bind(title)
+		t.shut_title = title
+
+
+# Small stacks of what's for sale, in each thing's own colours.
+func _lay_out(parent: Node3D, stock: StringName) -> void:
+	var goods: Array = Goods.SHOPS[stock].goods
+	for i in goods.size():
+		var paint: Array = Icons.ITEMS[goods[i]]
+		var x := -0.62 + i * 1.24 / maxf(1, goods.size() - 1)
+		for j in 3:
+			var at := Vector3(x + (j - 1) * 0.07, 1.03 + (0.1 if j == 1 else 0.0), 0.28 + 0.09 * (j % 2))
+			_game.town.art.box(parent, at, Vector3(0.12, 0.11, 0.15), paint[1])
+			_game.town.art.box(parent, at + Vector3(0, 0, 0.077), Vector3(0.12, 0.04, 0.012), paint[2])
+
+
+func _rooms() -> void:
+	var hana_shop: Room = _game.town.rooms["market"]
+	var till := hana_shop.to_global(Vector3(0.95, 0, -2.3))
+	var hana := _keeper("short", hana_shop.to_global(Vector3(0.4, 0, -2.3)), PI / 2, func() -> bool: return true)
+	_thing(till + Vector3(0.3, 0, 0), till + Vector3(1.25, 0, 0), "Hana's till", "Buy something", _open_shop.bind(&"market", hana))
+	for spec in [[Vector3(4.3, 0, -3.45), Vector3(4.3, 0, -2.55), &"shelf"], [Vector3(2.6, 0, -5.8), Vector3(2.6, 0, -4.85), &"shelf"],
+			[Vector3(6.0, 0, -5.7), Vector3(6.0, 0, -4.6), &"fridge"]]:
+		_thing(hana_shop.to_global(spec[0]), hana_shop.to_global(spec[1]), Goods.SHOPS[spec[2]].title,
+				"Have a look", _open_shop.bind(spec[2], hana))
+	var lyles: Room = _game.town.rooms["bakery"]
+	var bread := _thing(lyles.to_global(Vector3(1.4, 0, -3.3)), lyles.to_global(Vector3(1.4, 0, -2.35)), "Lyle's", "Buy bread",
+			_open_shop.bind(&"bakery", _game.town.spots["fiona"].resident))
+	bread.set_meta(&"when", func() -> bool: return not _game.town.art.shutter_panel.visible)
+	var wash: Room = _game.town.rooms["laundrette"]
+	_thing(wash.to_global(Vector3(1.87, 0, -5.6)), wash.to_global(Vector3(1.87, 0, -4.75)), "Machine two",
+			"Put a wash on  " + Bag.money(WASH), _wash)
 
 
 # --- every frame ----------------------------------------------------------------------
 
-func update(playing: bool) -> void:
+func update(delta: float, playing: bool) -> void:
+	_stalls.visible = playing
+	for k in _keepers:
+		var who: CharacterModel = k.body
+		var here: bool = k.open.call()
+		who.visible = here and who.global_position.distance_to(_hero.global_position) < 32
+		who.set_process(who.visible)
+		if k.has("goods"):
+			k.goods.visible = here
+	for t in things:
+		if t.has_meta(&"when"):
+			t.visible = t.get_meta(&"when").call()
 	if not playing:
 		view.close()
+		return
+	_tags()
+
+
+func _tags() -> void:
+	var tags := []
+	var all := Input.is_action_pressed(&"highlight")
+	var here := near()
+	var under := pick(_game.get_viewport().get_mouse_position()) if not view.is_open() else null
+	for t in things:
+		if t.visible and not view.is_open() and (t == here or t == under or (all and t.distance(_hero.global_position) < 15)):
+			tags.append([t.global_position + Vector3.UP * (t.height + 0.25),
+					"Enter   " + t.prompt if t == here else t.title, t == here or t == under])
+	view.tags(tags, _talk.passing_rects())
+
+
+# --- finding and using things ---------------------------------------------------------
+
+## The thing the hero is close enough to use.
+func near() -> Usable:
+	var best: Usable = null
+	for t in things:
+		if t.visible and t.distance(_hero.global_position) < t.reach \
+				and (best == null or t.distance(_hero.global_position) < best.distance(_hero.global_position)):
+			best = t
+	return best
+
+
+## The thing under a point on the screen.
+func pick(at: Vector2) -> Usable:
+	var cam: Camera3D = _game.camera_rig.camera
+	var pixels := get_viewport().get_visible_rect().size.y / cam.size
+	var best: Usable = null
+	var best_d := INF
+	for t in things:
+		if not t.visible or t.global_position.distance_to(_hero.global_position) > 40:
+			continue
+		var foot := cam.unproject_position(t.global_position + Vector3.UP * 0.2)
+		var top := cam.unproject_position(t.global_position + Vector3.UP * t.height)
+		var d := at.distance_to(Geometry2D.get_closest_point_to_segment(at, foot, top)) / (t.half_width * pixels)
+		if d < 1.0 and d < best_d:
+			best = t
+			best_d = d
+	return best
+
+
+func approach(thing: Usable, hurry := false) -> void:
+	_goal = thing
+	if thing.distance(_hero.global_position) < thing.reach:
+		_hero.stop()
+		_arrived()
+		return
+	_hero.move_to(thing.stand, hurry)
+	_hero.planned_stop = thing.stand
+
+
+func forget() -> void:
+	_goal = null
+
+
+func _arrived() -> void:
+	var thing := _goal
+	_goal = null
+	if thing and thing.distance(_hero.global_position) < thing.reach + 0.5:
+		use(thing)
+
+
+func use(thing: Usable) -> void:
+	_hero.stop()
+	_hero.face(thing.global_position)
+	if thing.open.call():
+		thing.action.call()
+	else:
+		say(_hero, _shut_line(thing.shut_title))
 
 
 ## A line over someone's head that goes by itself.
@@ -65,7 +278,78 @@ func _hold() -> void:
 	Clock.hold(&"shop")
 
 
-# --- the newspaper --------------------------------------------------------------------
+# There's time for it before the train, and before the night runs out.
+func _time_for(minutes: int) -> bool:
+	if not Clock.is_weekend() and Clock.minute < GameTime.TRAIN_OUT and Clock.minute + minutes >= GameTime.TRAIN_OUT:
+		say(_hero, "No time. The 8:20.")
+		return false
+	if Clock.minute + minutes >= GameTime.LATEST:
+		say(_hero, "Too late for that. Home.")
+		return false
+	return true
+
+
+func _charge(pence: int) -> bool:
+	if bag.pay(pence):
+		_game.audio.effect("coins")
+		return true
+	say(_hero, "I haven't got %s." % Bag.money(pence))
+	return false
+
+
+# --- shops ----------------------------------------------------------------------------
+
+func _open_shop(stock: StringName, keeper: Node3D) -> void:
+	_shop = stock
+	_hold()
+	view.open_shop(Goods.SHOPS[stock])
+	if keeper is CharacterModel and keeper.visible:
+		keeper.gesture(&"Yes")
+
+
+func _buy(item: StringName) -> void:
+	if _shop == &"":
+		return
+	if not bag.has_room():
+		view.answer("My bag's full.")
+		return
+	var price: int = Goods.ITEMS[item].price
+	if not bag.can_pay(price):
+		view.answer("I haven't got %s." % Bag.money(price))
+		return
+	_game.audio.effect("coins")
+	act(&"Interact")
+	bag.buy(item, price)
+	view.answer(_thanks())
+
+
+func _thanks() -> String:
+	return ["Ta.", "Mind how you go.", "There's your change.", "Good choice.", "Anything else?"][_rng.randi() % 5]
+
+
+# --- the rest of the street -----------------------------------------------------------
+
+func _trim(barber: Node3D) -> void:
+	if _time_for(20) and _charge(TRIM):
+		await _game.routine.trip("Not too much off.", _hero.global_position, 20)
+		say(barber, rumour(1), 5.0)
+
+
+func _half() -> void:
+	if _time_for(20) and _charge(HALF):
+		await _game.routine.trip("A half, by the window.", _hero.global_position, 20)
+		say(_hero, rumour(2), 5.0)
+
+
+func _wash() -> void:
+	if _time_for(30) and _charge(WASH):
+		await _game.routine.trip("Thirty minutes. Round and round.", _hero.global_position, 30)
+		say(_hero, "Everything's warm.")
+
+
+func _look_in() -> void:
+	say(_hero, ["Four screens. Nobody's watching any of them.", "The odds are on the window. None of them are good."][Clock.day % 2])
+
 
 ## Someone the hero hasn't met, by the sound they make and when.
 func rumours() -> Array[String]:
@@ -79,6 +363,11 @@ func rumours() -> Array[String]:
 			var when := "now" if visit.at == Clock.minute and visit.day == Clock.day else "%sfrom %s" % [day, GameTime.format(visit.at)]
 			lines.append("%s. %s, %s." % [s.story.cue.caption, Notebook.address(visit.place), when])
 	return lines
+
+
+func rumour(turn: int) -> String:
+	var all := rumours()
+	return "Quiet lately. Good quiet." if all.is_empty() else all[posmod(Clock.day * 3 + turn, all.size())]
 
 
 func _read_paper() -> void:

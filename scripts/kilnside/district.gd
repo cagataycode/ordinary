@@ -40,6 +40,7 @@ func build(level: NavigationRegion3D) -> void:
 	dressing.build(art)
 	_blocks()
 	_bake_shop()
+	_market()
 	_cast()
 	for a: Area in areas.values():
 		for b in a.get_children():
@@ -90,7 +91,7 @@ func _blocks() -> void:
 			_front(h, x, z, 10, "Kilnworkers" if x == -51 and z == -16 else "", 0, 2, Vector2i(16,23))
 	_front(h, -2, -52, 10, "Ray's Repairs")
 	_front(s, -62, 0, 11, "Navigation", 0, 2, Vector2i(12,23))
-	_front(s, -51, 0, 7, "Charity", 0, 2, Vector2i(10,16))
+	_front(s, -51, 0, 7, "Charity", 0, 2, Vector2i(10,19))
 	_front(s, -44, 0, 6, "Pharmacy")
 	_front(s, -38, 0, 9, "Lucky Star", 0, 3, Vector2i(9,22))
 	_front(s, -15, 15, 8, "News", 180, 2, Vector2i(7,17))
@@ -102,7 +103,7 @@ func _blocks() -> void:
 	for z in [-42,-30,-18]:
 		_front(s, 42, z, 11, "", -90, 3)
 	_front(s, 41, 0, 14, "Bus station", 0, 1, Vector2i(6,24))
-	shops["Mini Market"] = [_level.get_node("Area/Market"), Vector2i(7,23)]
+	shops["Mini Market"] = [_level.get_node("Area/Market"), Vector2i(0,28)]
 	for row in [[14,"Library",10,17],[26,"Health centre",8,18],[36,"Job club",9,16],[46,"Police",9,17]]:
 		_front(c, 42, row[0], 12 if row[0] == 14 else 10, row[1], -90, 2, Vector2i(row[2],row[3]))
 	_front(c, 24, 36, 10, "Nail bar", 180, 3)
@@ -140,6 +141,33 @@ func _bake_shop() -> void:
 	# Bake the open doorway. A removable shutter covers it until her second night.
 	art.shutter(_bakery)
 	rooms["laundrette"] = _level.get_node("Area/Laundrette/Room")
+
+
+# Hana's shop is open all hours, so its door never needs a shutter.
+func _market() -> void:
+	var shop: Building = _level.get_node("Area/Market")
+	shop.interior = true
+	var room := Room.new()
+	room.name = "Room"
+	room.dado = "render-grey"
+	room.floor_tiles = PackedStringArray(["render-grey", "render-grey"])
+	shop.add_child(room)
+	rooms["market"] = room
+	for row in [
+			[RoomKit.Kind.SHOP_SHELVES, 1.0, -6, 0, 0], [RoomKit.Kind.SHOP_SHELVES, 2.6, -6, 0, 1],
+			[RoomKit.Kind.SHOP_SHELVES, 4.2, -6, 0, 2], [RoomKit.Kind.FRIDGE, 6.0, -6, 0, 0],
+			[RoomKit.Kind.SHOP_SHELVES, 4.3, -3.75, 0, 3], [RoomKit.Kind.SHOP_SHELVES, 4.3, -3.75, 180, 4],
+			[RoomKit.Kind.SHOP_SHELVES, 8, -2.6, -90, 5], [RoomKit.Kind.TILL, 0.95, -2.3, 90, 0],
+			[RoomKit.Kind.BASKET, 3.0, -0.8, 0, 0], [RoomKit.Kind.CLOCK, 8, -3.6, -90, 0]]:
+		var fit := Fitting.new()
+		fit.kind = row[0]
+		fit.position = Vector3(row[1], 2.0 if row[0] == RoomKit.Kind.CLOCK else 0.0, row[2])
+		fit.rotation_degrees.y = row[3]
+		fit.variant = row[4]
+		fit.collision = row[0] != RoomKit.Kind.CLOCK
+		room.add_child(fit)
+	for at in [Vector3(2.2,3,-1.6), Vector3(5.4,3,-1.6), Vector3(2.2,3,-4.6), Vector3(5.4,3,-4.6)]:
+		art.fitting(room, RoomKit.Kind.TUBE_LIGHT, at)
 
 
 func _cast() -> void:

@@ -190,6 +190,22 @@ func _catch_train() -> void:
 	await _fade_from()
 
 
+## A short ride: fades to a line of text, sets the hero down, fades back.
+func trip(text: String, to: Vector3, minutes: int) -> void:
+	_busy = true
+	_railway.visible = false
+	Clock.hold(&"trip")
+	await _fade_to(text)
+	player.stop()
+	player.global_position = to + Vector3.UP * 0.05
+	player.show()
+	await get_tree().create_timer(1.1).timeout
+	Clock.release(&"trip")
+	Clock.advance(minutes)
+	await _fade_from()
+	_railway.visible = true
+
+
 func _glance() -> void:
 	if _busy or not player:
 		return

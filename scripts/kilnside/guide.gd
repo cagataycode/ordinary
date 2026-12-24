@@ -248,7 +248,7 @@ func show_map(pos: Vector3) -> void:
 			btn.mouse_exited.connect(chart.mark.bind(""))
 	_button(page,"No. 12",194,85,49,visit.emit.bind("home"),false,18)
 	_text(page,"Choose a street to walk there.  Gold marks your position.",Vector2(13,296),10,PAPER)
-	_text(page,"WASD   Move    Q / E   Turn    Tab   Names    B   Bag",Vector2(331,296),10,MINT)
+	_text(page,"WASD   Move    Q / E   Turn    Tab   Names    Enter   Use    B   Bag",Vector2(331,296),10,MINT)
 	_footer()
 
 

@@ -150,6 +150,14 @@ func shop_span() -> float:
 	return width if shop_width <= 0.0 else minf(shop_width, width)
 
 
+## The middle of the shop door at the pavement, in the world.
+func shop_door() -> Vector3:
+	var span := shop_span()
+	var wide := OPEN_DOOR_W if interior else 1.0
+	var x := clampf(door_offset if door_offset >= 0.0 else span * 0.55, 0.35, span - 0.35 - wide)
+	return to_global(Vector3(x + wide / 2.0, 0, 0))
+
+
 func top() -> float:
 	return (SHOP_H if _is_shop() else FLOOR_H) + (floors - 1) * FLOOR_H
 

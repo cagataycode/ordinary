@@ -67,6 +67,7 @@ func _ready() -> void:
 	neighbours.setup(town.art,$TalkUI)
 	add_child(guide)
 	guide.buildings = town.buildings
+	# Before the navmesh is baked, so people walk round the counters.
 	town.add_child(amenities)
 	amenities.setup(self)
 	guide.start.connect(_start)
@@ -206,8 +207,16 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+# The bag first, then whatever the hero is standing next to.
 func _bag_key(code: Key) -> bool:
-	return amenities.view.key(code)
+	if amenities.view.key(code):
+		return true
+	if code in [KEY_ENTER, KEY_KP_ENTER] and Clock.is_running():
+		var thing: Usable = amenities.near()
+		if thing:
+			amenities.use(thing)
+			return true
+	return false
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -218,6 +227,19 @@ func _unhandled_input(event: InputEvent) -> void:
 			amenities.view.close()
 		return
 	super._unhandled_input(event)
+
+
+# A resident first, then something to use.
+func _click(at: Vector2, double: bool) -> void:
+	amenities.forget()
+	if _screen_distance(player, at) >= PICK_RADIUS and not _pick_person(at):
+		var thing: Usable = amenities.pick(at)
+		if thing:
+			Clock.waiting = false
+			click_marker.hide()
+			amenities.approach(thing, double)
+			return
+	super._click(at, double)
 
 
 func _physics_process(_delta: float) -> void:
@@ -239,12 +261,12 @@ func _process(delta: float) -> void:
 	town.cut_away(player.global_position,camera_rig.camera,camera_rig.companion)
 	audio.update(delta,player,mode in [Mode.FESTIVAL,Mode.END])
 	neighbours.update(delta,player.position,mode == Mode.FREE)
-	amenities.update(mode == Mode.FREE)
+	amenities.update(delta,mode == Mode.FREE)
 	if _procession:
 		_march(delta)
 	_light()
 	lighting.update(player.global_position,delta)
-	weather.follow(player.position,town.rooms.laundrette.hero_inside or town.rooms.bakery.hero_inside,town.art.festival.visible)
+	weather.follow(player.position,town.rooms.values().any(func(r: Room): return r.hero_inside),town.art.festival.visible)
 	if mode != Mode.FREE:
 		return
 	guide.toolbar.visible = not routine.is_busy()
