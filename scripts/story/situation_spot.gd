@@ -35,12 +35,41 @@ const ACT_CLIPS := {
 	&"lend_hand": &"Interact",
 	&"follow": &"",
 }
+# The hero doesn't say these aloud. Show what staying in silence would do.
+const SILENT := {
+	"winston":["Sit down with the washing","Stay for the song","Sit beside him"],
+	"edna":["Gather the tins","Look away while she dials","Hold the gate"],
+	"dev":["Sit on the step","Wait across the street","Feed him the cable"],
+	"kez":["Leave the pencil and sandwich","Listen to her practise","Stand in the light"],
+	"leon":["Watch the next run","Wait while he draws","Hold the board steady"],
+	"fiona":["Give her the keys","Turn your back","Help box the bread"],
+	"nadia":["Stay on the step","Hand it back","Help him out of the rain"],
+	"gary":["Let him finish","Wait outside","Take the next spot"],
+	"iris":["Wait through the silence","Count the beats","Hold the music"],
+	"pete":["Stay on his side","Wait while he finishes","Hold the sack open"],
+	"ruth":["Take the last chair","Pass her the pins","Lift the other end"],
+	"malcolm":["Look away","Let him rehearse","Sort the sheets"],
+	"priya":["Wait for the truck","Let her put the books away","Hold the gate"],
+	"hamid":["Listen to the pipes","Hold the envelope","Steady the frame"],
+	"callum":["Walk a few steps behind","Wait by the crossing","Hold the sack"],
+	"sofia":["Stay for a coffee","Give her a moment","Pull the chairs apart"],
+	"book":["Keep her place"], "trolley":["Pull together"],
+	"train":["Sit until the doors close"], "ball":["Pass it back"],
+}
+signal action_chosen(step: int, option: SituationOption)
+signal started
+
 ## The resident's answer when walked up to with nothing open.
 const NOD_CLIP := &"Yes"
 ## Seconds each line of a walked-away-from reply stays up.
 const PARTING_SECONDS := 2.2
 
+signal completed
 var running := false
+var available := true
+var contribution_seen := false
+
+
 ## After a situation, the hero has to step back out of `start_radius` before
 ## another can start (in timeless mode the next one is open at once).
 var _stepped_back := true
@@ -50,6 +79,10 @@ var _abandoned := false  # The train came: the situation ends as a walk-away.
 var _ui: TalkUI
 var _hero: Player
 var nods := 0  # Times the resident has nodded, for tests.
+
+
+func reset_for_day() -> void:
+	_stepped_back = true
 
 
 func _enter_tree() -> void:
@@ -67,7 +100,7 @@ func _ready() -> void:
 ## open but hasn't started: the time their cue gives them away.
 func is_waiting() -> bool:
 	var s := state()
-	return s != null and resident != null and resident.visible and not running and _is_open(s)
+	return available and s != null and resident != null and resident.visible and not running and _is_open(s)
 
 
 # Open now: its window, or, in timeless mode, any time it can play.
@@ -101,11 +134,21 @@ func _process(_delta: float) -> void:
 		return
 	if not running:
 		var here := s.story.where_at(Clock.day, Clock.minute)
-		resident.visible = Stories.timeless or (here != null and here.place == s.story.place)
+		resident.visible = Stories.timeless or here != null or s.is_open_at(Clock.day, Clock.minute)
+		if s.is_done():
+			resident.visible = s.story.required and (Stories.timeless or here != null or Clock.is_within(s.story.contribution.window))
 	var d := _hero.global_position.distance_to(resident.global_position)
 	if d > start_radius + 1.0:
 		_stepped_back = true
-	if running or not resident.visible or not _is_open(s):
+	if not available or running or not resident.visible or not Clock.is_running():
+		return
+	if _hero.planned_stop != Vector3.INF and _hero.planned_stop.distance_to(resident.global_position) > start_radius:
+		return
+	if s.is_done():
+		if _stepped_back and not contribution_seen and d < start_radius and _hero_in_room() and (Stories.timeless or Clock.is_within(s.story.contribution.window)):
+			_contribution(s)
+		return
+	if not _is_open(s):
 		return
 	if Clock.waiting and d < notice_radius:
 		Clock.waiting = false
@@ -136,6 +179,19 @@ func _hero_in_room() -> bool:
 	return room == null or room.contains(_hero.global_position)
 
 
+func _contribution(s: StoryState) -> void:
+	running = true
+	Clock.hold(&"talk")
+	Clock.waiting = false
+	_hero.stop()
+	_hero.face(resident.global_position)
+	_face(resident, _hero.global_position)
+	_ui.other = resident
+	await _play(s.story.contribution.lines_for(s.cool), true)
+	contribution_seen = true
+	_finish(0)
+
+
 func _run() -> void:
 	running = true
 	Stories.situations_started += 1
@@ -147,6 +203,7 @@ func _run() -> void:
 	_hero.face(resident.global_position)
 	_face(resident, _hero.global_position)
 
+	started.emit()
 	if not await _play(c.opening(), true):
 		await _walked_away(c)
 		return
@@ -157,7 +214,11 @@ func _run() -> void:
 	var options := c.options()
 	var labels := PackedStringArray()
 	for o in options:
-		labels.append(o.shown_label())
+		var actions: Array = SILENT.get(story_id,[])
+		if o.kind == SituationOption.Kind.BE_THERE and c.step() < actions.size():
+			labels.append("…   "+actions[c.step()])
+		else:
+			labels.append(o.shown_label())
 	_ui.show_choices(_hero, labels)
 	var picked := -1
 	while picked < 0:
@@ -172,8 +233,16 @@ func _run() -> void:
 	var option := options[picked]
 	if option.kind != SituationOption.Kind.BE_THERE:
 		await _play(PackedStringArray(["hero: " + option.label]), false)
-	var reply := c.choose(option)
+	var reply := c.choose(option).duplicate()
+	if story_id == &"leon" and c.step() == 1 and option.kind == SituationOption.Kind.BE_THERE \
+			and Stories.book.state_of("kez").state > StoryState.State.WITHDRAWN:
+		reply[0] = "(Kez shows him how to draw the letters with a piece of charcoal.)"
+	if story_id == &"gary" and c.step() == 2 and option.kind == SituationOption.Kind.BE_THERE \
+			and Stories.book.state_of("fiona").is_done():
+		reply[-1] = "(He asks Hana and Fiona for one table each.)"
+	_ui.can_leave = false
 	_act(option.hero_act)
+	action_chosen.emit(c.step(),option)
 	await _play(reply, false)
 	_finish(c.situation.length_minutes)
 
@@ -181,6 +250,7 @@ func _run() -> void:
 # Plays lines one bubble at a time. Returns false if the hero walked away
 # (only checked when `can_leave`).
 func _play(lines: PackedStringArray, can_leave: bool) -> bool:
+	_ui.can_leave = can_leave
 	for line in lines:
 		var l := Conversation.parse_line(line)
 		if l.direction:
@@ -214,6 +284,7 @@ func _wait(can_leave: bool) -> bool:
 # Walking away is leaving: the resident's reply plays out behind the hero,
 # on its own timing.
 func _walked_away(c: Conversation) -> void:
+	_ui.can_leave = false
 	for line in c.leave():
 		var l := Conversation.parse_line(line)
 		if l.direction:
@@ -235,6 +306,7 @@ func _finish(minutes: int) -> void:
 	Clock.advance(minutes)
 	if Stories.timeless:
 		Stories.settle_now(state())
+	completed.emit()
 
 
 func _act(act: StringName) -> void:

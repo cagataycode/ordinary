@@ -75,3 +75,14 @@ func area_warmth(area: StringName) -> float:
 	if required == 0:
 		return 0.0
 	return float(total) / (StoryState.State.CONTRIBUTING * required)
+
+
+## Called after settlement. No calendar deadline, and no optional story gates it.
+func ready_for_festival() -> bool:
+	var districts := areas()
+	if districts.size() != 4:
+		return false
+	for area in districts:
+		if area_warmth(area) < 0.6:
+			return false
+	return true

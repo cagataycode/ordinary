@@ -1,0 +1,177 @@
+[gd_resource type="Resource" script_class="StoryDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/story_def.gd" id="story_def"]
+[ext_resource type="Script" path="res://scripts/story/time_window.gd" id="time_window"]
+[ext_resource type="Script" path="res://scripts/story/story_cue.gd" id="story_cue"]
+[ext_resource type="Script" path="res://scripts/story/routine_entry.gd" id="routine_entry"]
+[ext_resource type="Script" path="res://scripts/story/situation_def.gd" id="situation_def"]
+[ext_resource type="Script" path="res://scripts/story/situation_option.gd" id="situation_option"]
+[ext_resource type="Script" path="res://scripts/story/contribution_def.gd" id="contribution_def"]
+
+[sub_resource type="Resource" id="cue"]
+script = ExtResource("story_cue")
+behavior = &"fixing"
+line = "One more. Watch."
+caption = "A freewheel ticks in the lane"
+
+[sub_resource type="Resource" id="hours_0"]
+script = ExtResource("time_window")
+start = "15:00"
+end = "23:30"
+
+[sub_resource type="Resource" id="routine_0"]
+script = ExtResource("routine_entry")
+window = SubResource("hours_0")
+place = &"ginnel"
+activity = &"fixing"
+
+[sub_resource type="Resource" id="step_1_stay"]
+script = ExtResource("situation_option")
+kind = 0
+hero_act = &"wait"
+lines = PackedStringArray("(You stay for the next run. This time both wheels clear.)", "Saw that, yeah? I'm Leon.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_1_approach"]
+script = ExtResource("situation_option")
+kind = 1
+label = "Go again. Both wheels."
+lines = PackedStringArray("(He lands it.)", "They put my name on the star chart once. Drawing. I was seven.", "Took it down the next week. This one's staying.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_1_wrong"]
+script = ExtResource("situation_option")
+kind = 2
+label = "You're too clever for this place."
+lines = PackedStringArray("That's a new one.", "(He turns the bike round.)")
+outcome = 1
+
+[sub_resource type="Resource" id="step_1_leave"]
+script = ExtResource("situation_option")
+kind = 3
+lines = PackedStringArray("(The wheel clips the kerb.)")
+outcome = 2
+
+[sub_resource type="Resource" id="step_1"]
+script = ExtResource("situation_def")
+title = "Front wheel"
+place = &"ginnel"
+windows = Array[ExtResource("time_window")]([SubResource("hours_0")])
+length_minutes = 25
+is_space = true
+wrong_answer = 0
+opening = PackedStringArray("(The front wheel clears a kerb. His name covers the wall behind him.)", "Did that count?")
+strained_opening = PackedStringArray("(He wheels the bike away.)", "Bet you're here about the wall.")
+voice_reason = "The paint's still wet."
+voice_spirit = "He waited till you looked."
+voice_appetite = "Bet he can clear it."
+options = Array[ExtResource("situation_option")]([SubResource("step_1_stay"), SubResource("step_1_approach"), SubResource("step_1_wrong"), SubResource("step_1_leave")])
+
+[sub_resource type="Resource" id="step_2_stay"]
+script = ExtResource("situation_option")
+kind = 0
+hero_act = &"wait"
+lines = PackedStringArray("(He copies the letters from the station clock.)", "Other school does signs on a Wednesday. I'll go in for that.", "(He writes his name on the form.)")
+outcome = 0
+
+[sub_resource type="Resource" id="step_2_approach"]
+script = ExtResource("situation_option")
+kind = 1
+label = "What would you paint on a shop?"
+lines = PackedStringArray("Whatever they want. Gold edges, proper ones.", "(He tucks the form in his jacket.)", "I'll take it in myself.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_2_wrong"]
+script = ExtResource("situation_option")
+kind = 2
+label = "I'll scrub your tags off first."
+lines = PackedStringArray("Leave my name alone.", "(He tears the form.)")
+outcome = 2
+
+[sub_resource type="Resource" id="step_2_leave"]
+script = ExtResource("situation_option")
+kind = 3
+lines = PackedStringArray("(He rides the long way home.)")
+outcome = 2
+
+[sub_resource type="Resource" id="step_2"]
+script = ExtResource("situation_def")
+title = "Block capitals"
+place = &"ginnel"
+windows = Array[ExtResource("time_window")]([SubResource("hours_0")])
+length_minutes = 45
+wrong_answer = 2
+opening = PackedStringArray("(An envelope from the other school. A careful alphabet on the back.)", "They'll ask me to read out loud.")
+strained_opening = PackedStringArray("(He rubs at a letter.)", "Don't look.")
+cool_opening = PackedStringArray("Just practising.")
+voice_reason = "He's drawn every letter twice."
+voice_spirit = "Let him show you."
+voice_appetite = "Trace the gold edge."
+options = Array[ExtResource("situation_option")]([SubResource("step_2_stay"), SubResource("step_2_approach"), SubResource("step_2_wrong"), SubResource("step_2_leave")])
+
+[sub_resource type="Resource" id="step_3_stay"]
+script = ExtResource("situation_option")
+kind = 0
+hero_act = &"lend_hand"
+lines = PackedStringArray("(You hold the board level. His letters go on in one stroke.)", "Pottery Row. I'll do both ends.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_3_approach"]
+script = ExtResource("situation_option")
+kind = 1
+label = "Try the red on black."
+lines = PackedStringArray("Like Ray's old van! Give us that little brush.", "(He paints the first sign.)")
+outcome = 0
+
+[sub_resource type="Resource" id="step_3_wrong"]
+script = ExtResource("situation_option")
+kind = 2
+label = "You should print them on a computer."
+lines = PackedStringArray("Each corner's a different size. I'll do this one by hand.")
+outcome = 1
+
+[sub_resource type="Resource" id="step_3_leave"]
+script = ExtResource("situation_option")
+kind = 3
+lines = PackedStringArray("(The board goes back in the arch.)")
+outcome = 2
+
+[sub_resource type="Resource" id="step_3"]
+script = ExtResource("situation_def")
+title = "The corner"
+place = &"ginnel"
+windows = Array[ExtResource("time_window")]([SubResource("hours_0")])
+length_minutes = 35
+wrong_answer = 3
+opening = PackedStringArray("(Ray's given him an afternoon at the repair arch. Leon scrubs the wall.)", "Post keeps going to Clay Street. This corner needs a name.")
+strained_opening = PackedStringArray("(A paintbrush sits in the gutter.)", "Ray says it's up to me.")
+cool_opening = PackedStringArray("Mind the wet end.")
+voice_reason = "The arrow points the wrong way."
+voice_spirit = "He signed the back."
+voice_appetite = "There's red on his trainers."
+options = Array[ExtResource("situation_option")]([SubResource("step_3_stay"), SubResource("step_3_approach"), SubResource("step_3_wrong"), SubResource("step_3_leave")])
+
+[sub_resource type="Resource" id="contribution"]
+script = ExtResource("contribution_def")
+title = "By hand"
+place = &"ginnel"
+window = SubResource("hours_0")
+prop = &"lettering"
+chord_part = &"spokes"
+outro_piece = &"laces"
+lines = PackedStringArray("(Fresh lettering on the corner, signed LP.)", "Ray lets me work Saturdays. He's got a ladder.", "Done the whole road. Even the one with the long name.", "Tell me if any are backwards.")
+cool_lines = PackedStringArray("(Fresh lettering on the corner, signed LP.)", "Tell me if any are backwards.")
+
+[resource]
+script = ExtResource("story_def")
+id = &"leon"
+resident = "Leon Price"
+area = &"terraces_backstreets"
+place = &"ginnel"
+lean = 2
+avoids = 0
+avoided_place = &"school"
+contribution = SubResource("contribution")
+cue = SubResource("cue")
+routine = Array[ExtResource("routine_entry")]([SubResource("routine_0")])
+situations = Array[ExtResource("situation_def")]([SubResource("step_1"), SubResource("step_2"), SubResource("step_3")])

@@ -41,6 +41,7 @@ var patch := 0.0
 ## Meters it reaches from where the contribution landed, if that's elsewhere.
 var contribution_patch := 0.0
 
+var memory := ""
 var _played_day := NONE  # The day a situation last played.
 var _pending := NONE  # Its outcome, applied tonight. NONE if nothing played.
 var _creep_from := 0.0  # The patch's size when the story last stepped.
@@ -177,3 +178,28 @@ func describe() -> String:
 	if strain > 0:
 		text += ", strain %d" % strain
 	return text
+
+
+func last_visit() -> int:
+	return _played_day
+
+
+func snapshot() -> Dictionary:
+	return {
+		state=state, strain=strain, cool=cool, since=contributing_since,
+		patch=patch, contribution=contribution_patch, creep=_creep_from,
+		played=_played_day, pending=_pending, memory=memory,
+	}
+
+
+func restore(data: Dictionary) -> void:
+	state = data.state as State
+	strain = data.strain
+	cool = data.cool
+	contributing_since = data.since
+	patch = data.patch
+	contribution_patch = data.contribution
+	_creep_from = data.creep
+	_played_day = data.played
+	_pending = data.pending
+	memory = data.get("memory","")

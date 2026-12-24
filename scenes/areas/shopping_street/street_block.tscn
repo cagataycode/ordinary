@@ -6,7 +6,7 @@
 [ext_resource type="Script" path="res://scripts/area/area.gd" id="4_area"]
 [ext_resource type="Script" path="res://scripts/art/junction.gd" id="5_junction"]
 [ext_resource type="Script" path="res://scripts/area/place.gd" id="6_place"]
-[ext_resource type="PackedScene" path="res://scenes/characters/older.tscn" id="7_older"]
+[ext_resource type="PackedScene" path="res://scenes/characters/winston.tscn" id="7_winston"]
 [ext_resource type="Script" path="res://scripts/story/situation_spot.gd" id="8_spot"]
 [ext_resource type="Script" path="res://scripts/art/room.gd" id="9_room"]
 [ext_resource type="Script" path="res://scripts/art/fitting.gd" id="10_fitting"]
@@ -378,7 +378,7 @@ id = &"halt"
 [node name="BenchSeat" type="Marker3D" parent="." groups=["seats"]]
 position = Vector3(-6.4, 0, 0.9)
 
-[node name="Winston" parent="." instance=ExtResource("7_older")]
+[node name="Winston" parent="." instance=ExtResource("7_winston")]
 position = Vector3(3, 0, -1.3)
 story_id = &"winston"
 

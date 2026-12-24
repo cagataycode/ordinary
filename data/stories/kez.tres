@@ -1,0 +1,198 @@
+[gd_resource type="Resource" script_class="StoryDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/story_def.gd" id="story_def"]
+[ext_resource type="Script" path="res://scripts/story/time_window.gd" id="time_window"]
+[ext_resource type="Script" path="res://scripts/story/story_cue.gd" id="story_cue"]
+[ext_resource type="Script" path="res://scripts/story/routine_entry.gd" id="routine_entry"]
+[ext_resource type="Script" path="res://scripts/story/situation_def.gd" id="situation_def"]
+[ext_resource type="Script" path="res://scripts/story/situation_option.gd" id="situation_option"]
+[ext_resource type="Script" path="res://scripts/story/contribution_def.gd" id="contribution_def"]
+
+[sub_resource type="Resource" id="cue"]
+script = ExtResource("story_cue")
+behavior = &"arms_folded"
+line = "…"
+caption = "A cough under the railway"
+
+[sub_resource type="Resource" id="hours_0"]
+script = ExtResource("time_window")
+start = "21:00"
+end = "3:00"
+
+[sub_resource type="Resource" id="routine_0"]
+script = ExtResource("routine_entry")
+window = SubResource("hours_0")
+place = &"arch"
+activity = &"arms_folded"
+
+[sub_resource type="Resource" id="hours_1"]
+script = ExtResource("time_window")
+start = "6:30"
+end = "8:20"
+
+[sub_resource type="Resource" id="routine_1"]
+script = ExtResource("routine_entry")
+window = SubResource("hours_1")
+place = &"arch"
+activity = &"arms_folded"
+
+[sub_resource type="Resource" id="step_1_stay"]
+script = ExtResource("situation_option")
+kind = 0
+hero_act = &"lend_hand"
+lines = PackedStringArray("(You leave the pencil and a wrapped sandwich on the dry side. A hand reaches out.)")
+outcome = 0
+
+[sub_resource type="Resource" id="step_1_approach"]
+script = ExtResource("situation_option")
+kind = 1
+label = "(Leave your lunch beside the pencil.)"
+lines = PackedStringArray("(A page comes loose. A child's drawing of a room, a bin bag on the bed.)", "(In the margin, 'Left a picture on the wall so something stayed.')")
+outcome = 0
+
+[sub_resource type="Resource" id="step_1_wrong"]
+script = ExtResource("situation_option")
+kind = 2
+label = "You poor thing. Wake up."
+lines = PackedStringArray("(She pulls the coat tighter.)", "I'm fine. Please go.")
+outcome = 1
+
+[sub_resource type="Resource" id="step_1_leave"]
+script = ExtResource("situation_option")
+kind = 3
+lines = PackedStringArray("(Water soaks the paper.)")
+outcome = 2
+
+[sub_resource type="Resource" id="step_1"]
+script = ExtResource("situation_def")
+title = "Dry ground"
+place = &"arch"
+windows = Array[ExtResource("time_window")]([SubResource("hours_0"), SubResource("hours_1")])
+length_minutes = 20
+is_space = true
+wrong_answer = 0
+opening = PackedStringArray("(A coat pulled up over a sleeping face. A sketchbook in the path of a drip.)", "(A pencil rolls into your shoe.)")
+strained_opening = PackedStringArray("(The sketchbook is under the coat now. The pencil rolls free.)")
+voice_reason = "The paper will get wet."
+voice_spirit = "Don't wake her."
+voice_appetite = "Half a sandwich left."
+options = Array[ExtResource("situation_option")]([SubResource("step_1_stay"), SubResource("step_1_approach"), SubResource("step_1_wrong"), SubResource("step_1_leave")])
+
+[sub_resource type="Resource" id="step_2_stay"]
+script = ExtResource("situation_option")
+kind = 0
+hero_act = &"wait"
+lines = PackedStringArray("(You listen to her practise.)", "Kez Marsh. No fixed address.", "(Later, she takes a second ticket and stays for her number.)")
+outcome = 0
+
+[sub_resource type="Resource" id="step_2_approach"]
+script = ExtResource("situation_option")
+kind = 1
+label = "If you had a key?"
+lines = PackedStringArray("Draw on paper for once. Sleep.", "(She puts the ticket in her pocket.)", "I'll go when they open. I'll ask for the same woman.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_2_wrong"]
+script = ExtResource("situation_option")
+kind = 2
+label = "I'll ring the council for you."
+lines = PackedStringArray("They'll ask where I am.", "(The ticket goes down the drain.)")
+outcome = 2
+
+[sub_resource type="Resource" id="step_2_leave"]
+script = ExtResource("situation_option")
+kind = 3
+lines = PackedStringArray("(She starts her name again.)")
+outcome = 2
+
+[sub_resource type="Resource" id="step_2"]
+script = ExtResource("situation_def")
+title = "A key"
+place = &"arch"
+windows = Array[ExtResource("time_window")]([SubResource("hours_0"), SubResource("hours_1")])
+length_minutes = 45
+wrong_answer = 2
+opening = PackedStringArray("(A numbered ticket. She practises saying her name.)", "Went in about the cough. Housing desk is next door.", "Last time they sent me round the block.")
+strained_opening = PackedStringArray("(She folds her ticket into quarters.)", "I know the way.")
+cool_opening = PackedStringArray("Got a ticket. That's all.")
+voice_reason = "She took a number this time."
+voice_spirit = "Say it with her."
+voice_appetite = "That cough sounds painful."
+options = Array[ExtResource("situation_option")]([SubResource("step_2_stay"), SubResource("step_2_approach"), SubResource("step_2_wrong"), SubResource("step_2_leave")])
+
+[sub_resource type="Resource" id="step_3_stay"]
+script = ExtResource("situation_option")
+kind = 0
+hero_act = &"lend_hand"
+lines = PackedStringArray("(You stand in the light. She draws your profile beside the others.)", "There. Now there's someone here when the train goes.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_3_approach"]
+script = ExtResource("situation_option")
+kind = 1
+label = "Who's that beside me?"
+lines = PackedStringArray("The woman who gave me my number. And that's Leon's bike.", "Stay still, I'm doing your ear.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_3_wrong"]
+script = ExtResource("situation_option")
+kind = 2
+label = "You should sell portraits."
+lines = PackedStringArray("I want them here.", "(She dips her brush.)")
+outcome = 1
+
+[sub_resource type="Resource" id="step_3_leave"]
+script = ExtResource("situation_option")
+kind = 3
+lines = PackedStringArray("(She wipes the chalk off.)")
+outcome = 2
+
+[sub_resource type="Resource" id="hours_2"]
+script = ExtResource("time_window")
+start = "18:00"
+end = "3:00"
+
+[sub_resource type="Resource" id="step_3"]
+script = ExtResource("situation_def")
+title = "From memory"
+place = &"arch"
+windows = Array[ExtResource("time_window")]([SubResource("hours_2"), SubResource("hours_1")])
+length_minutes = 45
+wrong_answer = 3
+opening = PackedStringArray("(A house key on a shoelace. She measures the arch in arm lengths.)", "I've got a room. I keep coming back here.", "Stand there a minute?")
+strained_opening = PackedStringArray("(She hides a drawing.)", "I can do it from memory.")
+cool_opening = PackedStringArray("Don't move.")
+voice_reason = "The wall is twelve arms wide."
+voice_spirit = "She saved you a space."
+voice_appetite = "Hold still. Just a minute."
+options = Array[ExtResource("situation_option")]([SubResource("step_3_stay"), SubResource("step_3_approach"), SubResource("step_3_wrong"), SubResource("step_3_leave")])
+
+[sub_resource type="Resource" id="hours_3"]
+script = ExtResource("time_window")
+start = "6:30"
+end = "3:00"
+
+[sub_resource type="Resource" id="contribution"]
+script = ExtResource("contribution_def")
+title = "Under the line"
+place = &"arch"
+window = SubResource("hours_3")
+prop = &"mural"
+chord_part = &"brush"
+outro_piece = &"cheeks"
+lines = PackedStringArray("(The people on the wall are life size.)", "That's Ray. He'll say his nose is wrong.", "Did you see who I put by the kettle?", "That's me.")
+cool_lines = PackedStringArray("(The people on the wall are life size.)", "That's me.")
+
+[resource]
+script = ExtResource("story_def")
+id = &"kez"
+resident = "Kez Marsh"
+area = &"terraces_backstreets"
+place = &"arch"
+lean = 1
+avoids = 1
+avoided_place = &"health"
+contribution = SubResource("contribution")
+cue = SubResource("cue")
+routine = Array[ExtResource("routine_entry")]([SubResource("routine_0"), SubResource("routine_1")])
+situations = Array[ExtResource("situation_def")]([SubResource("step_1"), SubResource("step_2"), SubResource("step_3")])

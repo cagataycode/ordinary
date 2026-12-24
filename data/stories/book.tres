@@ -1,0 +1,79 @@
+[gd_resource type="Resource" script_class="StoryDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/story_def.gd" id="story_def"]
+[ext_resource type="Script" path="res://scripts/story/time_window.gd" id="time_window"]
+[ext_resource type="Script" path="res://scripts/story/story_cue.gd" id="story_cue"]
+[ext_resource type="Script" path="res://scripts/story/routine_entry.gd" id="routine_entry"]
+[ext_resource type="Script" path="res://scripts/story/situation_def.gd" id="situation_def"]
+[ext_resource type="Script" path="res://scripts/story/situation_option.gd" id="situation_option"]
+
+[sub_resource type="Resource" id="cue"]
+script = ExtResource("story_cue")
+behavior = &"arms_folded"
+line = "Renew it, please."
+caption = "The returns slot rattles"
+
+[sub_resource type="Resource" id="hours_0"]
+script = ExtResource("time_window")
+start = "16:00"
+end = "20:00"
+
+[sub_resource type="Resource" id="routine_0"]
+script = ExtResource("routine_entry")
+window = SubResource("hours_0")
+place = &"returns"
+activity = &"arms_folded"
+
+[sub_resource type="Resource" id="hours_1"]
+script = ExtResource("time_window")
+start = "10:00"
+end = "16:00"
+days = 96
+
+[sub_resource type="Resource" id="routine_1"]
+script = ExtResource("routine_entry")
+window = SubResource("hours_1")
+place = &"returns"
+activity = &"arms_folded"
+
+[sub_resource type="Resource" id="step_1_stay"]
+script = ExtResource("situation_option")
+kind = 0
+hero_act = &"wait"
+lines = PackedStringArray("(You keep her place while she lifts out the ticket. She tucks it into a new book.)", "Page one, then.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_1_wrong"]
+script = ExtResource("situation_option")
+kind = 2
+label = "You should throw that away."
+lines = PackedStringArray("I'll renew it.")
+outcome = 3
+
+[sub_resource type="Resource" id="step_1_leave"]
+script = ExtResource("situation_option")
+kind = 3
+lines = PackedStringArray("(Another day, perhaps.)")
+outcome = 3
+
+[sub_resource type="Resource" id="step_1"]
+script = ExtResource("situation_def")
+title = "Same again"
+place = &"returns"
+windows = Array[ExtResource("time_window")]([SubResource("hours_0"), SubResource("hours_1")])
+length_minutes = 30
+wrong_answer = 0
+opening = PackedStringArray("(She returns a dog-eared novel and takes it straight back.)", "It's got my husband's bus ticket in it. Page ninety.")
+strained_opening = PackedStringArray("(She returns a dog-eared novel and takes it straight back.)", "It's got my husband's bus ticket in it. Page ninety.")
+options = Array[ExtResource("situation_option")]([SubResource("step_1_stay"), SubResource("step_1_wrong"), SubResource("step_1_leave")])
+
+[resource]
+script = ExtResource("story_def")
+id = &"book"
+resident = "The weekly reader"
+area = &"kiln_square_civic"
+place = &"returns"
+required = false
+cue = SubResource("cue")
+routine = Array[ExtResource("routine_entry")]([SubResource("routine_0"), SubResource("routine_1")])
+situations = Array[ExtResource("situation_def")]([SubResource("step_1")])

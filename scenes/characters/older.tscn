@@ -8,6 +8,7 @@
 [node name="Older" type="Node3D"]
 script = ExtResource("1_model")
 stoop = 1.0
+arms_out = -5.0
 clip_sources = Array[PackedScene]([ExtResource("3_clips"), ExtResource("4_clips")])
 
 [node name="older" parent="." instance=ExtResource("2_body")]

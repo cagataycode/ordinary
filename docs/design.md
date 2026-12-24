@@ -50,13 +50,13 @@ What they imply:
 
 ## Visual target
 
-- Low-poly 3D rendered at **640×360** for a pixel-art look, with an orthographic camera rotating in fixed steps.
-- **Pixel density reference:** _CHANGE: A Homeless Survival Experience_. Characters about **70 art pixels tall**, roughly a fifth of the screen height, so posture, gestures and faces read clearly.
+- Low-poly 3D rendered at **1280×720** for a pixel-art look (changed 2026-12-24, from 640×360), with an orthographic camera rotating in fixed steps. On a 2560×1440 monitor every pixel is exactly doubled. The interface keeps its own 640×360 grid, scaled up by two.
+- **Pixel density reference:** _Project Zomboid_. Characters about **115 render pixels tall**, roughly a seventh of the screen height, with the camera moving in close for conversations so gestures and faces read clearly.
 - Camera, for a 1.6-unit-tall character:
-  - Default orthographic size **7.5** (about 13 m of street visible across), with wider levels of 10 and 14 for travel.
+  - Default orthographic size **10** (about 18 m of street visible across), a closer level of 7.5 and a wider one of 14 for travel.
   - Pitch **−25°** (anywhere from −20° to −25° works), so building fronts and faces carry the detail rather than roofs and ground.
-- Textures painted at about **1 texel per screen pixel** (48 texels per meter at the default zoom). The toon shader's `grain_scale` matches that density (48).
-- Lighting carries the mood: lit windows, lamp pools, signs, weather.
+- Textures are still painted at **48 texels per meter**. The picture now has 72 render pixels per meter at the default zoom, which the toon shader's `grain_scale` matches, so walls and ground need repainting in more detail.
+- Lighting carries the mood: lit windows, lamp pools, signs, weather. Light bounces off surfaces, bright signs glow, and the six lamps nearest the hero cast shadows (`scripts/art/lighting.gd`). The target is 60 frames a second at 1440p on an M1 Mac.
 - A muted, desaturated night palette is the starting look. Color returns where people have been helped, spreading out from their places ([Area warmth](#area-warmth)).
 
 ## Opening and play
@@ -130,7 +130,7 @@ Decided 2026-12-06. These ten are the whole of what the hero can do, and every s
 | Notice   | **Stop and listen** | Standing still sharpens nearby sound, and quiet cues come through: a radio through a wall, a cough in an arch. The signature verb.                                                           |
 | Be there | **Sit**             | Benches, steps, chairs, the bus shelter.                                                                                                                                                     |
 |          | **Wait**            | Let time pass in place, until someone's hour or until a bus has gone. It stops when something happens nearby. It's how promises are kept, and the hero glances at their watch as they do it. |
-| Hands    | **Carry**           | Pick up, give, put down. One thing at a time.                                                                                                                                                |
+| Hands    | **Carry**           | Pick up, give, put down. Small things go in [the bag](#the-bag-and-money).                                                                                                                   |
 |          | **Use**             | Doors, washing machines, kettles, a shop counter.                                                                                                                                            |
 |          | **Lend a hand**     | A short action alongside someone: hold, push, lift, fold. Always with them, never instead of them.                                                                                           |
 | Talk     | **Talk**            | Opens a situation's options: "…" (staying, saying nothing), the story's trait approach and a tempting wrong answer (see [Dialogue](#dialogue)). Walking away is leaving.                     |
@@ -139,13 +139,24 @@ Decided 2026-12-06. These ten are the whole of what the hero can do, and every s
 **Not verbs, on purpose:**
 
 - Fighting, stealing, jumping and climbing fail "an ordinary day".
-- No money system: buying something is a fixed act at a counter.
-- No inventory: one thing in hand.
-- No phone or map screen: street signs and a map board at the Halt do that job.
+- No haggling, debts or prices that move: money buys small things, and [never a story](#the-bag-and-money).
+- No phone in the pocket: the red box on Kiln Road does that job.
 - No journal or quest log.
 - No "fix" action: lend a hand is always alongside someone, which keeps [pillar 2](#pillars).
 
 Every step in Kilnside's 32 drafts can be played with these verbs. They cost about 15 hero animations: walk, hurry, three sits, the listening pose, carry and give, use, four lend-a-hand moves, a few talk gestures, and sleep. A resident needs only standing, walking, sitting, their own idle, and their half of the lend-a-hand moves.
+
+### The bag and money
+
+The hero has a bag with six slots and a little money, so there is something to do on the streets between stories.
+
+- **Money.** The hero starts with £6.40 and gets £12.00 each working day on the way home, after rent and bills. Nothing has to be bought: a player who never spends a penny misses no story.
+- **Things.** 29 small things (`scripts/kilnside/goods.gd`), each sold where a person would look for it. They can be eaten, read, given or binned.
+- **Presents.** A resident the hero has met takes one present a day: a treat, or the one thing they like, which then stands next to their name in Street Notes. Strangers say no. A present never moves a story: that takes being there ([pillar 2](#pillars)).
+- **Finding people.** The newspaper, the barber, the pub and the phone box say where someone can be found and when. The first three give the sound, never the name. The phone only reaches people the hero has met.
+- **The cat** keeps away until it has been fed. After three days of meals it follows the hero about.
+
+Everything Kiln Road offers, and when, is in [Shops and places](kilnside-stories.md#shops-and-places).
 
 ## The neighborhood
 

@@ -29,10 +29,11 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	layer = 9
+	PixelScreen.fit(self)
 	var theme := Theme.new()
 	theme.default_font_size = FONT_SIZE
 	_root = Control.new()
-	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.size = PixelScreen.UI_SIZE
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.theme = theme
 	add_child(_root)
@@ -78,14 +79,14 @@ func _process(_delta: float) -> void:
 	if not _talk:
 		_talk = get_tree().get_first_node_in_group(&"talk_ui") as TalkUI
 	var cam := get_viewport().get_camera_3d()
-	var screen := get_viewport().get_visible_rect().size
+	var screen := PixelScreen.UI_SIZE
 	var taken: Array[Rect2] = _talk.passing_rects() if _talk else []
 	for source: Node3D in _lines.keys():
 		var label: Label = _lines[source]
-		label.visible = enabled and cam != null and is_instance_valid(source)
+		label.visible = enabled and (not _talk or not _talk.is_showing()) and cam != null and is_instance_valid(source)
 		if not label.visible:
 			continue
-		var at := cam.unproject_position(source.global_position + Vector3.UP * ABOVE)
+		var at := PixelScreen.from_world(cam, source.global_position + Vector3.UP * ABOVE)
 		label.text = edge_text(label.get_meta(&"text"), at, screen)
 		var size := label.get_combined_minimum_size()
 		label.size = size

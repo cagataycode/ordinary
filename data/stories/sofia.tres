@@ -1,0 +1,194 @@
+[gd_resource type="Resource" script_class="StoryDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/story_def.gd" id="story_def"]
+[ext_resource type="Script" path="res://scripts/story/time_window.gd" id="time_window"]
+[ext_resource type="Script" path="res://scripts/story/story_cue.gd" id="story_cue"]
+[ext_resource type="Script" path="res://scripts/story/routine_entry.gd" id="routine_entry"]
+[ext_resource type="Script" path="res://scripts/story/situation_def.gd" id="situation_def"]
+[ext_resource type="Script" path="res://scripts/story/situation_option.gd" id="situation_option"]
+[ext_resource type="Script" path="res://scripts/story/contribution_def.gd" id="contribution_def"]
+
+[sub_resource type="Resource" id="cue"]
+script = ExtResource("story_cue")
+behavior = &"on_the_phone"
+line = "No, delete that."
+caption = "A cup clinks against a saucer"
+
+[sub_resource type="Resource" id="hours_0"]
+script = ExtResource("time_window")
+start = "16:00"
+end = "21:00"
+
+[sub_resource type="Resource" id="routine_0"]
+script = ExtResource("routine_entry")
+window = SubResource("hours_0")
+place = &"cafe"
+activity = &"on_the_phone"
+
+[sub_resource type="Resource" id="hours_1"]
+script = ExtResource("time_window")
+start = "9:00"
+end = "16:00"
+days = 32
+
+[sub_resource type="Resource" id="routine_1"]
+script = ExtResource("routine_entry")
+window = SubResource("hours_1")
+place = &"cafe"
+activity = &"on_the_phone"
+
+[sub_resource type="Resource" id="step_1_stay"]
+script = ExtResource("situation_option")
+kind = 0
+hero_act = &"wait"
+lines = PackedStringArray("(You pay for a coffee and stay. She lets the second cup go cold.)", "My daughter used to stand there. A year last Sunday since we rowed.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_1_approach"]
+script = ExtResource("situation_option")
+kind = 1
+label = "I'll have what you're having."
+lines = PackedStringArray("Strong, then. I slammed my bedroom door once. I was ten. Waited all night for Mum to knock.", "Came down to dinner like nothing happened.", "Your coffee.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_1_wrong"]
+script = ExtResource("situation_option")
+kind = 2
+label = "You poor thing, here by yourself."
+lines = PackedStringArray("I like the view.", "(She takes the second cup away.)")
+outcome = 1
+
+[sub_resource type="Resource" id="step_1_leave"]
+script = ExtResource("situation_option")
+kind = 3
+lines = PackedStringArray("(She tips the pot out.)")
+outcome = 2
+
+[sub_resource type="Resource" id="step_1"]
+script = ExtResource("situation_def")
+title = "After closing"
+place = &"cafe"
+windows = Array[ExtResource("time_window")]([SubResource("hours_0"), SubResource("hours_1")])
+length_minutes = 35
+wrong_answer = 0
+opening = PackedStringArray("(She sits facing the water. One cup on the table, another on the counter.)", "Closed. Well, the pot's still hot.", "Milk?")
+strained_opening = PackedStringArray("(She cups the pot in both hands.)", "There's a little left.")
+voice_reason = "Two cups. One chair."
+voice_spirit = "Stay for the whole cup."
+voice_appetite = "It smells of almonds."
+options = Array[ExtResource("situation_option")]([SubResource("step_1_stay"), SubResource("step_1_approach"), SubResource("step_1_wrong"), SubResource("step_1_leave")])
+
+[sub_resource type="Resource" id="step_2_stay"]
+script = ExtResource("situation_option")
+kind = 0
+hero_act = &"wait"
+lines = PackedStringArray("(You wait. She sends the first message and switches off the phone.)", "One will do. Give her time.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_2_approach"]
+script = ExtResource("situation_option")
+kind = 1
+label = "What was she going to cook?"
+lines = PackedStringArray("Everything. She was going to take this place on.", "(She presses send.)", "I'll keep the recipes here for her.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_2_wrong"]
+script = ExtResource("situation_option")
+kind = 2
+label = "I'll find her and talk to her."
+lines = PackedStringArray("Don't. She'd hate that.", "(She deletes the message.)")
+outcome = 2
+
+[sub_resource type="Resource" id="step_2_leave"]
+script = ExtResource("situation_option")
+kind = 3
+lines = PackedStringArray("(She starts a seventh draft.)")
+outcome = 2
+
+[sub_resource type="Resource" id="step_2"]
+script = ExtResource("situation_def")
+title = "One message"
+place = &"cafe"
+windows = Array[ExtResource("time_window")]([SubResource("hours_0"), SubResource("hours_1")])
+length_minutes = 45
+is_space = true
+wrong_answer = 2
+opening = PackedStringArray("(She reads out a draft.)", "I found your recipe book. Is that all right? Too short?", "I've got six more here.")
+strained_opening = PackedStringArray("(The drafts folder is full.)", "What if she doesn't answer?")
+cool_opening = PackedStringArray("Read this.")
+voice_reason = "Six unsent messages."
+voice_spirit = "One will do."
+voice_appetite = "Put the phone down."
+options = Array[ExtResource("situation_option")]([SubResource("step_2_stay"), SubResource("step_2_approach"), SubResource("step_2_wrong"), SubResource("step_2_leave")])
+
+[sub_resource type="Resource" id="step_3_stay"]
+script = ExtResource("situation_option")
+kind = 0
+hero_act = &"lend_hand"
+lines = PackedStringArray("(You pull. The chairs come apart all at once.)", "Set four by the water. Let's try Sunday.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_3_approach"]
+script = ExtResource("situation_option")
+kind = 1
+label = "Room for one more?"
+lines = PackedStringArray("Always. Bring that table over.", "(She props the door open.)", "I'll bake on Sundays again.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_3_wrong"]
+script = ExtResource("situation_option")
+kind = 2
+label = "You should change the menu."
+lines = PackedStringArray("They come for her cake. I'll keep it on.")
+outcome = 1
+
+[sub_resource type="Resource" id="step_3_leave"]
+script = ExtResource("situation_option")
+kind = 3
+lines = PackedStringArray("(She stacks the chairs again.)")
+outcome = 2
+
+[sub_resource type="Resource" id="step_3"]
+script = ExtResource("situation_def")
+title = "The stack"
+place = &"cafe"
+windows = Array[ExtResource("time_window")]([SubResource("hours_0"), SubResource("hours_1")])
+length_minutes = 35
+wrong_answer = 3
+opening = PackedStringArray("(She turns the sign to OPEN. The terrace chairs are stuck together.)", "Still no answer. Can't leave these here forever.")
+strained_opening = PackedStringArray("(A single chair on the terrace.)", "That one's taken.")
+cool_opening = PackedStringArray("Take the top one.")
+voice_reason = "The hinges need oil."
+voice_spirit = "She's saved a seat."
+voice_appetite = "Pull on three."
+options = Array[ExtResource("situation_option")]([SubResource("step_3_stay"), SubResource("step_3_approach"), SubResource("step_3_wrong"), SubResource("step_3_leave")])
+
+[sub_resource type="Resource" id="hours_2"]
+script = ExtResource("time_window")
+start = "9:00"
+end = "21:00"
+
+[sub_resource type="Resource" id="contribution"]
+script = ExtResource("contribution_def")
+title = "Sunday service"
+place = &"cafe"
+window = SubResource("hours_2")
+prop = &"terrace"
+chord_part = &"cups"
+outro_piece = &"eyes"
+lines = PackedStringArray("(Tables all the way to the water. Little lights overhead.)", "Sundays too, now. There's a queue for the almond cake.", "Still saving that chair.", "Coffee?")
+cool_lines = PackedStringArray("(Tables all the way to the water. Little lights overhead.)", "Coffee?")
+
+[resource]
+script = ExtResource("story_def")
+id = &"sofia"
+resident = "Sofia Moreno"
+area = &"school_waterfront"
+place = &"cafe"
+lean = 1
+avoids = 2
+avoided_place = &"counter"
+contribution = SubResource("contribution")
+cue = SubResource("cue")
+routine = Array[ExtResource("routine_entry")]([SubResource("routine_0"), SubResource("routine_1")])
+situations = Array[ExtResource("situation_def")]([SubResource("step_1"), SubResource("step_2"), SubResource("step_3")])

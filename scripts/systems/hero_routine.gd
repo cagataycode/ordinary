@@ -22,6 +22,10 @@ extends CanvasLayer
 ## Off in the test scenes that reuse main.tscn (scenes/tests/), so the hero
 ## stays where the scene puts them and no card covers the shot.
 @export var enabled := true
+## The chapter owns the opening and the last morning.
+var manual_start := false
+var suspended := false
+signal returned_from_work
 
 const HOME := &"home"
 const HALT := &"halt"
@@ -39,6 +43,7 @@ var _was_waiting := false
 var _going_home := false
 var _card: ColorRect
 var _card_label: Label
+var _railway := preload("res://scripts/ui/railway.gd").new()
 var _watch: Label
 var _glance_left := 0.0
 var _skip := false
@@ -55,10 +60,14 @@ func _ready() -> void:
 		return
 	Clock.minute_passed.connect(_on_minute)
 	Clock.jumped.connect(func(_from: int, _to: int) -> void: _glance())
-	Clock.day_started.connect(func(day: int) -> void: _wake.call_deferred(day))
+	Clock.day_started.connect(func(day: int) -> void:
+		_going_home = false
+		_last_glance = -1000
+		wake.call_deferred(day))
 	player.destination_reached.connect(_on_arrived)
 	# The first morning: the game starts at waking.
-	_wake.call_deferred(Clock.day)
+	if not manual_start:
+		wake.call_deferred(Clock.day)
 
 
 ## Walks the hero to their front door; from 18:00 they go in and sleep.
@@ -72,7 +81,8 @@ func go_home() -> void:
 		player.stop()
 		_on_arrived()
 		return
-	player.move_to(home.global_position)
+	player.move_to(home.global_position, true)
+	player.planned_stop = home.global_position
 
 
 ## Turns off every routine under `root` before it enters the tree.
@@ -104,20 +114,30 @@ func _on_arrived() -> void:
 	if not _going_home:
 		return
 	_going_home = false
-	if GameTime.can_sleep(Clock.minute):
+	if GameTime.can_sleep(Clock.minute) and player.global_position.distance_to(place(HOME).global_position) < 1.0:
 		_sleep()
 
 
 func _sleep() -> void:
 	_busy = true
+	_railway.travelling = false
+	_railway.time = 0.0
+	Clock.hold(&"sleep")
 	await _fade_to("")
+	Clock.release(&"sleep")
 	Clock.sleep()  # day_started puts the hero back out in the morning.
 
 
-func _wake(day: int) -> void:
+func wake(day: int) -> void:
+	if suspended:
+		_card.visible = false
+		_busy = false
+		return
 	if day != Clock.day or Stories.timeless:
 		return
 	_busy = true
+	_railway.travelling = false
+	_railway.time = 0.0
 	_card.visible = true
 	_card.modulate.a = 1.0
 	_put_hero(HOME)
@@ -139,7 +159,7 @@ func _wake(day: int) -> void:
 
 
 func _on_minute(minute: int) -> void:
-	if Stories.timeless:
+	if suspended or Stories.timeless:
 		return
 	if GameTime.train_due(Clock.day, minute) and _gone_day != Clock.day:
 		_catch_train()
@@ -150,18 +170,40 @@ func _on_minute(minute: int) -> void:
 func _catch_train() -> void:
 	_gone_day = Clock.day
 	_busy = true
+	Clock.waiting = false
+	Clock.hold(&"work")
 	_going_home = false
 	for spot: SituationSpot in get_tree().get_nodes_in_group(&"situation_spots"):
 		spot.abandon()
+	_railway.travelling = true
+	_railway.time = 0.0
+	_skip = false
 	await _fade_to("The 8:20.")
 	player.stop()
-	Clock.hold(&"work")
 	Clock.set_time(Clock.day, GameTime.TRAIN_BACK)
-	await get_tree().create_timer(WORK_SECONDS).timeout
+	while _railway.time < WORK_SECONDS and not _skip:
+		await get_tree().process_frame
 	_put_hero(HALT)
 	Clock.release(&"work")
+	returned_from_work.emit()
 	_card_label.text = ""
 	await _fade_from()
+
+
+## A short ride: fades to a line of text, sets the hero down, fades back.
+func trip(text: String, to: Vector3, minutes: int) -> void:
+	_busy = true
+	_railway.visible = false
+	Clock.hold(&"trip")
+	await _fade_to(text)
+	player.stop()
+	player.global_position = to + Vector3.UP * 0.05
+	player.show()
+	await get_tree().create_timer(1.1).timeout
+	Clock.release(&"trip")
+	Clock.advance(minutes)
+	await _fade_from()
+	_railway.visible = true
 
 
 func _glance() -> void:
@@ -183,7 +225,7 @@ func _process(delta: float) -> void:
 		if _glance_left <= 0.0 or not cam:
 			_watch.visible = false
 		else:
-			var head := cam.unproject_position(player.global_position + Vector3.UP * 2.0)
+			var head := PixelScreen.from_world(cam, player.global_position + Vector3.UP * 2.0)
 			_watch.position = (head - _watch.get_combined_minimum_size() / 2.0 - Vector2(0, 6)).round()
 
 
@@ -204,22 +246,26 @@ func _fade_from() -> void:
 
 
 func _build_ui() -> void:
+	PixelScreen.fit(self)
 	var theme := Theme.new()
 	theme.default_font_size = 9
 	_card = ColorRect.new()
 	_card.color = Color(0.04, 0.035, 0.06)
-	_card.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_card.size = PixelScreen.UI_SIZE
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP
 	_card.theme = theme
 	_card.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed:
 			_skip = true)
 	add_child(_card)
+	_card.add_child(_railway)
 	_card_label = Label.new()
 	_card_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_card_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_card_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_card_label.add_theme_color_override(&"font_color", Color(0.78, 0.78, 0.84))
+	_card_label.offset_top = 143
+	_card_label.add_theme_font_size_override(&"font_size",24)
+	_card_label.add_theme_color_override(&"font_color",Color("fff0ce"))
 	_card.add_child(_card_label)
 	_card.visible = false
 
@@ -234,6 +280,6 @@ func _build_ui() -> void:
 
 func _input(event: InputEvent) -> void:
 	if _card.visible and event is InputEventKey and event.pressed and not event.echo \
-			and event.keycode != KEY_F1:
+			and event.keycode not in [KEY_F1, KEY_F]:
 		_skip = true
 		get_viewport().set_input_as_handled()

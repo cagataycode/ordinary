@@ -117,3 +117,20 @@ func test_long_lines_become_more_bubbles() -> void:
 			check(row.length() <= 28, "28 characters at most: %s" % row)
 	check_eq(" ".join(" ".join(p).split("\n")), text, "nothing lost")
 	check_eq(Conversation.pages("Evening."), PackedStringArray(["Evening."]), "short")
+
+
+func test_unsettled_traits_and_story_survive_a_checkpoint() -> void:
+	var traits := HeroTraits.new()
+	var story := StoryState.new(Fixture.make())
+	var first := Conversation.new(story,traits,0)
+	first.choose(first.situation.option(Kind.APPROACH))
+	var copy := StoryState.new(story.story)
+	var restored := HeroTraits.new()
+	copy.restore(story.snapshot())
+	restored.restore(traits.snapshot())
+	check(not copy.can_play(0), "can't replay the encounter")
+	check_eq(restored.uses(story.story.lean),0,"the day hasn't ended")
+	copy.settle(1)
+	restored.settle()
+	check_eq(copy.state, StoryState.State.TRUSTING, "move on overnight")
+	check_eq(restored.uses(story.story.lean),1,"trait applied once")

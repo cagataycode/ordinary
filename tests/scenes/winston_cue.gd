@@ -59,8 +59,8 @@ func _ready() -> void:
 		_finish(false, "the passing bubble at 12 m was %s" % [overheard])
 		return
 	var cam := scene.get_viewport().get_camera_3d()
-	var radio := cam.unproject_position(spot.cue_source.global_position + Vector3.UP * Captions.ABOVE)
-	var screen := scene.get_viewport().get_visible_rect().size
+	var radio := PixelScreen.from_world(cam, spot.cue_source.global_position + Vector3.UP * Captions.ABOVE)
+	var screen := PixelScreen.UI_SIZE
 	var at := captions.position_of(spot.cue_source)
 	if Rect2(Vector2.ZERO, screen).has_point(radio) and at.distance_to(radio) > 12.0:
 		_finish(false, "the caption is at %s, not over the radio at %s" % [at, radio])

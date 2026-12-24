@@ -71,6 +71,12 @@ func options() -> Array[SituationOption]:
 func choose(option: SituationOption) -> PackedStringArray:
 	chosen = option
 	state.choose(day, option.kind)
+	state.memory = situation.title
+	for line in option.lines:
+		var spoken := parse_line(line)
+		if not spoken.direction and spoken.speaker != &"hero":
+			state.memory = "“" + spoken.text + "”"
+			break
 	if option.kind == SituationOption.Kind.APPROACH:
 		traits.record(state.story.lean)
 	return option.lines

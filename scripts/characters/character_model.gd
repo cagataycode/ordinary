@@ -17,11 +17,17 @@ extends Node3D
 		if _posture:
 			_posture.stoop = value
 ## Degrees the arms are carried out from the body: about 12 for heavy builds.
-@export_range(0.0, 30.0) var arms_out := 0.0:
+@export_range(-15.0, 30.0) var arms_out := 0.0:
 	set(value):
 		arms_out = value
 		if _posture:
 			_posture.arms_out = value
+## How far the front of the torso is ahead of the shoulders, in metres: folded
+## arms and hands on a lap go round it.
+@export var front := 0.11
+## How far the feet come in under the hips while standing, 0 to 1: the library's
+## standing clips plant them far apart. Walking and sitting are left alone.
+@export_range(0.0, 1.0) var feet_in := 0.68
 ## Scenes whose AnimationPlayers hold the clips, merged in order (on a name
 ## clash the first keeps it). Every body mapped to the humanoid profile can
 ## share them. Empty: the body's own clips.
@@ -29,10 +35,11 @@ extends Node3D
 ## Plays animation in steps at this rate, like drawn sprite frames. 0 is smooth.
 @export var anim_fps := 12.0
 ## Ground speed at which each moving clip's feet don't slide, in hip heights
-## per second, so it holds for any body. Measured from foot travel on the
-## library mannequin and our hero: Walk 1.01-1.05, Jog_Fwd 2.67-2.73.
+## per second, so it holds for any body. Measured from the planted foot on
+## every body: Walk 1.03, Jog_Fwd 6.2 (a long run). The jog keeps a jogger's
+## step rate and shortens the stride to fit the speed (Posture.stride).
 @export var walk_stride := 1.03
-@export var jog_stride := 2.7
+@export var jog_stride := 6.2
 ## Above this ground speed (m/s) the character jogs instead of walking.
 @export var jog_above := 1.6
 @export var idle_clip := "Idle"
@@ -42,6 +49,14 @@ extends Node3D
 ## instead of taking the street's, and darken with strain
 ## (docs/design.md#the-people). ColorSpread updates them each morning.
 @export var story_id: StringName
+
+## Clips that stand in place, so the feet come in under the hips.
+const STANDING := ["Interact", "Yes", "Consume", "PickUp_Table"]
+## Clips whose hands rest on the body (Posture.rest_on).
+const HANDS := {&"Idle_FoldArms": &"arms", &"Idle_TalkingPhone": &"ear", &"Sitting_Idle": &"lap"}
+## Parts of a library clip that loop: name, clip, from and to in seconds. The
+## library's kneeling repair stands up again at its end.
+const SECTIONS := [[&"Fixing", &"Fixing_Kneeling", 1.0, 4.0]]
 
 ## Merged clip libraries by source list, shared by every character that uses them.
 static var _libraries := {}
@@ -54,6 +69,7 @@ var _gesture_left := 0.0  # Seconds of a one-off clip still to play.
 var _gesture_done := Callable()
 ## Hip height above the feet, in metres, scale included.
 var _hip_height := 1.0
+var _stride := 1.0  # Share of the jog's stride that fits the speed.
 
 
 func _enter_tree() -> void:
@@ -62,6 +78,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	Lighting.person(self)
 	_player = find_children("*", "AnimationPlayer", true, false).front()
 	var skeleton := find_children("*", "Skeleton3D", true, false).front() as Skeleton3D
 	if not clip_sources.is_empty():
@@ -76,6 +93,8 @@ func _ready() -> void:
 	_posture.slump = posture
 	_posture.stoop = stoop
 	_posture.arms_out = arms_out
+	_posture.feet_in = feet_in
+	_posture.front = front
 	skeleton.add_child(_posture)
 	_head_turn = HeadTurn.new()
 	_head_turn.name = "HeadTurn"
@@ -142,14 +161,17 @@ func move(speed: float) -> void:
 		idle()
 		return
 	if speed > jog_above:
-		_play("Jog_Fwd", speed / (jog_stride * _hip_height))
+		var rate := clampf(0.95 + 0.06 * speed, 1.0, 1.3)
+		_play("Jog_Fwd", rate)
+		_stride = clampf(speed / (jog_stride * _hip_height * rate), 0.0, 1.0)
 	else:
 		_play("Walk", speed / (walk_stride * _hip_height))
 
 
 func _play(clip: String, rate: float) -> void:
 	if _player.current_animation != clip:
-		_player.play(clip, blend)
+		# Getting up off a knee takes longer than any other change.
+		_player.play(clip, 0.5 if &"Fixing" in [StringName(clip), StringName(_player.current_animation)] else blend)
 	_player.speed_scale = rate
 
 
@@ -169,7 +191,20 @@ func _process(delta: float) -> void:
 	if _step_time >= step:
 		var steps := floorf(_step_time / step)
 		_step_time -= steps * step
+		_settle(steps * step / blend)
 		_player.advance(steps * step)
+
+
+# Eases the posture layer toward what the clip playing now needs.
+func _settle(share: float) -> void:
+	var clip := _player.current_animation
+	var standing := clip.begins_with("Idle") or clip in STANDING
+	_posture.feet_in = move_toward(_posture.feet_in, feet_in if standing else 0.0, feet_in * share)
+	_posture.stride = move_toward(_posture.stride, _stride if clip == "Jog_Fwd" else 1.0, share)
+	var hands: StringName = HANDS.get(StringName(clip), &"")
+	if not hands.is_empty():
+		_posture.rest_on = hands
+	_posture.hold = move_toward(_posture.hold, 0.0 if hands.is_empty() else 1.0, share)
 
 
 static func _shared_clips(sources: Array[PackedScene]) -> AnimationLibrary:
@@ -186,5 +221,32 @@ static func _shared_clips(sources: Array[PackedScene]) -> AnimationLibrary:
 				if not merged.has_animation(clip):
 					merged.add_animation(clip, library.get_animation(clip))
 			scene.free()
+		for part: Array in SECTIONS:
+			if merged.has_animation(part[1]):
+				merged.add_animation(part[0], _section(merged.get_animation(part[1]), part[2], part[3]))
 		_libraries[key] = merged
 	return _libraries[key]
+
+
+# Part of a clip, played there and back so it loops without a jump.
+static func _section(clip: Animation, from: float, to: float) -> Animation:
+	var part := Animation.new()
+	part.length = to - from
+	part.loop_mode = Animation.LOOP_PINGPONG
+	var frames := ceili(part.length * 15.0)
+	for t in clip.get_track_count():
+		var kind := clip.track_get_type(t)
+		if kind not in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
+			continue
+		var track := part.add_track(kind)
+		part.track_set_path(track, clip.track_get_path(t))
+		for i in frames + 1:
+			var at := part.length * i / frames
+			match kind:
+				Animation.TYPE_POSITION_3D:
+					part.position_track_insert_key(track, at, clip.position_track_interpolate(t, from + at))
+				Animation.TYPE_ROTATION_3D:
+					part.rotation_track_insert_key(track, at, clip.rotation_track_interpolate(t, from + at))
+				Animation.TYPE_SCALE_3D:
+					part.scale_track_insert_key(track, at, clip.scale_track_interpolate(t, from + at))
+	return part

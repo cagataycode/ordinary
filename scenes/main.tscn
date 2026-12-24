@@ -17,6 +17,23 @@ background_color = Color(0.08, 0.07, 0.12, 1)
 ambient_light_source = 2
 ambient_light_color = Color(0.5, 0.5, 0.72, 1)
 ambient_light_energy = 0.9
+tonemap_mode = 2
+tonemap_exposure = 1.15
+tonemap_white = 3.0
+ssao_enabled = true
+ssao_radius = 1.4
+ssao_intensity = 2.2
+ssao_power = 1.6
+sdfgi_enabled = true
+sdfgi_use_occlusion = true
+sdfgi_bounce_feedback = 0.5
+sdfgi_cascades = 3
+sdfgi_min_cell_size = 0.25
+sdfgi_energy = 1.8
+glow_enabled = true
+glow_intensity = 0.45
+glow_bloom = 0.03
+glow_hdr_threshold = 1.1
 
 [sub_resource type="TorusMesh" id="TorusMesh_marker"]
 inner_radius = 0.25
@@ -36,7 +53,7 @@ light_color = Color(0.623529, 0.690196, 0.847059, 1)
 light_energy = 0.4
 shadow_enabled = true
 directional_shadow_mode = 0
-directional_shadow_max_distance = 60.0
+directional_shadow_max_distance = 80.0
 
 [node name="Level" parent="." instance=ExtResource("2_level")]
 

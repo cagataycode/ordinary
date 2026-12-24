@@ -1,0 +1,196 @@
+[gd_resource type="Resource" script_class="StoryDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/story_def.gd" id="story_def"]
+[ext_resource type="Script" path="res://scripts/story/time_window.gd" id="time_window"]
+[ext_resource type="Script" path="res://scripts/story/story_cue.gd" id="story_cue"]
+[ext_resource type="Script" path="res://scripts/story/routine_entry.gd" id="routine_entry"]
+[ext_resource type="Script" path="res://scripts/story/situation_def.gd" id="situation_def"]
+[ext_resource type="Script" path="res://scripts/story/situation_option.gd" id="situation_option"]
+[ext_resource type="Script" path="res://scripts/story/contribution_def.gd" id="contribution_def"]
+
+[sub_resource type="Resource" id="cue"]
+script = ExtResource("story_cue")
+behavior = &"on_the_phone"
+line = "Yes, I'll have that by six."
+caption = "A dial tone on speaker"
+
+[sub_resource type="Resource" id="hours_0"]
+script = ExtResource("time_window")
+start = "7:45"
+end = "8:20"
+days = 31
+
+[sub_resource type="Resource" id="routine_0"]
+script = ExtResource("routine_entry")
+window = SubResource("hours_0")
+place = &"phone_bench"
+activity = &"on_the_phone"
+
+[sub_resource type="Resource" id="hours_1"]
+script = ExtResource("time_window")
+start = "17:45"
+end = "19:15"
+days = 31
+
+[sub_resource type="Resource" id="routine_1"]
+script = ExtResource("routine_entry")
+window = SubResource("hours_1")
+place = &"phone_bench"
+activity = &"on_the_phone"
+
+[sub_resource type="Resource" id="step_1_stay"]
+script = ExtResource("situation_option")
+kind = 0
+hero_act = &"wait"
+lines = PackedStringArray("(You look away until he lowers the phone.)", "Six months since they let us go. I still leave at eight.", "She thinks I'm working late.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_1_approach"]
+script = ExtResource("situation_option")
+kind = 1
+label = "Does the suit help?"
+lines = PackedStringArray("Dad wore one every Monday. When he came in we all went quiet.", "I was nine. I thought it was the suit.", "I suppose it helps.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_1_wrong"]
+script = ExtResource("situation_option")
+kind = 2
+label = "That must be humiliating."
+lines = PackedStringArray("Excuse me. I'm on a call.")
+outcome = 1
+
+[sub_resource type="Resource" id="step_1_leave"]
+script = ExtResource("situation_option")
+kind = 3
+lines = PackedStringArray("(He ends the call in peace.)")
+outcome = 0
+
+[sub_resource type="Resource" id="step_1"]
+script = ExtResource("situation_def")
+title = "The six o’clock call"
+place = &"phone_bench"
+windows = Array[ExtResource("time_window")]([SubResource("hours_0"), SubResource("hours_1")])
+length_minutes = 25
+is_space = true
+wrong_answer = 0
+opening = PackedStringArray("(He talks into a phone with a black screen.)", "Send it over to the Quay, attention of...", "(He sees you.)", "Could you give me a minute?")
+strained_opening = PackedStringArray("(He turns the phone over.)", "Business call.")
+voice_reason = "The screen's been dark the whole time."
+voice_spirit = "Don't ask who it is."
+voice_appetite = "That tie looks tight."
+options = Array[ExtResource("situation_option")]([SubResource("step_1_stay"), SubResource("step_1_approach"), SubResource("step_1_wrong"), SubResource("step_1_leave")])
+
+[sub_resource type="Resource" id="step_2_stay"]
+script = ExtResource("situation_option")
+kind = 0
+hero_act = &"wait"
+lines = PackedStringArray("(He tries the words on you. Then he rings.)", "Love, I lost my job in April. Can I come home now?")
+outcome = 0
+
+[sub_resource type="Resource" id="step_2_approach"]
+script = ExtResource("situation_option")
+kind = 1
+label = "If you didn't need a job by Friday?"
+lines = PackedStringArray("I'd help people with forms. Quite good at those.", "(He calls.)", "It's about work. I should have told you in April.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_2_wrong"]
+script = ExtResource("situation_option")
+kind = 2
+label = "I'll cover for you if she asks."
+lines = PackedStringArray("Say I'm in a meeting.", "(He straightens his tie.)", "Just for today.")
+outcome = 2
+
+[sub_resource type="Resource" id="step_2_leave"]
+script = ExtResource("situation_option")
+kind = 3
+lines = PackedStringArray("(He walks the long way home.)")
+outcome = 2
+
+[sub_resource type="Resource" id="step_2"]
+script = ExtResource("situation_def")
+title = "The front door"
+place = &"phone_bench"
+windows = Array[ExtResource("time_window")]([SubResource("hours_0"), SubResource("hours_1")])
+length_minutes = 35
+wrong_answer = 2
+opening = PackedStringArray("(His wife's number on the screen for real this time.)", "I've got as far as 'There's something'. Six months in three words.")
+strained_opening = PackedStringArray("(The phone is off.)", "I didn't say it.")
+cool_opening = PackedStringArray("She'll be in now.")
+voice_reason = "He remembers the date exactly."
+voice_spirit = "Let him try the words."
+voice_appetite = "Breathe out."
+options = Array[ExtResource("situation_option")]([SubResource("step_2_stay"), SubResource("step_2_approach"), SubResource("step_2_wrong"), SubResource("step_2_leave")])
+
+[sub_resource type="Resource" id="step_3_stay"]
+script = ExtResource("situation_option")
+kind = 0
+hero_act = &"lend_hand"
+lines = PackedStringArray("(You sort the sheets. He takes a pile next door.)", "Can I use that window for a desk? Two nights a week to start.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_3_approach"]
+script = ExtResource("situation_option")
+kind = 1
+label = "Where do I sign?"
+lines = PackedStringArray("Here. Hang on, everyone misses that box.", "(He draws up an example for the job club window.)", "We could do this here.")
+outcome = 0
+
+[sub_resource type="Resource" id="step_3_wrong"]
+script = ExtResource("situation_option")
+kind = 2
+label = "You ought to charge for that."
+lines = PackedStringArray("I know what they've got in the bank. I'll ask for a desk.")
+outcome = 1
+
+[sub_resource type="Resource" id="step_3_leave"]
+script = ExtResource("situation_option")
+kind = 3
+lines = PackedStringArray("(He sorts the pile alone.)")
+outcome = 2
+
+[sub_resource type="Resource" id="hours_2"]
+script = ExtResource("time_window")
+start = "17:30"
+end = "19:30"
+days = 31
+
+[sub_resource type="Resource" id="step_3"]
+script = ExtResource("situation_def")
+title = "Block letters"
+place = &"job_club"
+windows = Array[ExtResource("time_window")]([SubResource("hours_0"), SubResource("hours_2")])
+length_minutes = 50
+wrong_answer = 3
+opening = PackedStringArray("(He has library keys and a stack of claim forms.)", "Ruth's letting me use the copier. People bring me these in carrier bags.")
+strained_opening = PackedStringArray("(The copier's jammed.)", "Got a pen?")
+cool_opening = PackedStringArray("Forms. Help yourself.")
+voice_reason = "There are six copies of page two."
+voice_spirit = "He kept the library keys."
+voice_appetite = "Get a fresh pen."
+options = Array[ExtResource("situation_option")]([SubResource("step_3_stay"), SubResource("step_3_approach"), SubResource("step_3_wrong"), SubResource("step_3_leave")])
+
+[sub_resource type="Resource" id="contribution"]
+script = ExtResource("contribution_def")
+title = "Kilnside Office"
+place = &"job_club"
+window = SubResource("hours_2")
+prop = &"office"
+chord_part = &"typewriter"
+outro_piece = &"sleeves"
+lines = PackedStringArray("(The boards are down. A sign reads CVs, FORMS, LETTERS.)", "She did the lettering. My wife.", "We've got stamps if you need them.", "Next, please.")
+cool_lines = PackedStringArray("(The boards are down. A sign reads CVs, FORMS, LETTERS.)", "Next, please.")
+
+[resource]
+script = ExtResource("story_def")
+id = &"malcolm"
+resident = "Malcolm Reid"
+area = &"kiln_square_civic"
+place = &"phone_bench"
+lean = 0
+avoids = 2
+avoided_place = &"clay_step"
+contribution = SubResource("contribution")
+cue = SubResource("cue")
+routine = Array[ExtResource("routine_entry")]([SubResource("routine_0"), SubResource("routine_1")])
+situations = Array[ExtResource("situation_def")]([SubResource("step_1"), SubResource("step_2"), SubResource("step_3")])

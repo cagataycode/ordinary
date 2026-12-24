@@ -1,5 +1,5 @@
 extends SceneTree
-## Runs the game and saves 640x360 screenshots, so visual changes can be
+## Runs the game and saves 1280x720 screenshots, so visual changes can be
 ## checked without playing. Opens a window for a few seconds.
 ##
 ## Usage, from the project folder:
@@ -35,6 +35,8 @@ func _run() -> void:
 	var out_dir: String = args.get("out", ProjectSettings.globalize_path("user://captures"))
 	var scene_path: String = args.get("scene", ProjectSettings.get_setting("application/run/main_scene"))
 	DirAccess.make_dir_recursive_absolute(out_dir)
+	root.mode = Window.MODE_WINDOWED  # The game itself opens full screen.
+	root.size = root.content_scale_size
 
 	var packed := load(scene_path) as PackedScene
 	if packed == null:

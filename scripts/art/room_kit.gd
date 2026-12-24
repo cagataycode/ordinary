@@ -12,6 +12,7 @@ class_name RoomKit
 enum Kind {
 	WASHER, DRYERS, BENCH, COUNTER, CHAIR, RADIO, TUBE_LIGHT, NOTICE_BOARD, BASKET, FOLDING_TABLE,
 	VENDING, CHANGE_MACHINE, SHELVES, TROLLEY, CHAIR_ROW, CLOCK, SIGN, BIN, PLANT,
+	SHOP_SHELVES, FRIDGE, TILL,
 }
 
 ## Footprint of each kind (width along X, depth along Z), for laying rooms out.
@@ -35,13 +36,17 @@ const SIZE := {
 	Kind.SIGN: Vector2(1.0, 0.03),
 	Kind.BIN: Vector2(0.32, 0.32),
 	Kind.PLANT: Vector2(0.4, 0.4),
+	Kind.SHOP_SHELVES: Vector2(1.5, 0.46),
+	Kind.FRIDGE: Vector2(1.3, 0.7),
+	Kind.TILL: Vector2(1.6, 0.6),
 }
 
-## Lights: [palette token, energy, range, shadows], as PropKit.LIGHTS.
+## Lights: [palette token, energy, range], as PropKit.LIGHTS.
 const LIGHTS := {
-	"tube": ["screen-cold", 0.55, 4.5, false],
-	"dial": ["window-warm", 0.25, 1.2, false],
-	"vending": ["window-warm", 0.35, 1.6, false],
+	"tube": ["screen-cold", 0.55, 4.5],
+	"dial": ["window-warm", 0.25, 1.2],
+	"vending": ["window-warm", 0.35, 1.6],
+	"fridge": ["screen-cold", 0.5, 2.6],
 }
 
 ## Small print: 7 texels tall, about 15 cm.
@@ -76,6 +81,9 @@ static func place(m: MeshKit, kind: Kind, origin: Vector3, yaw := 0.0, variant :
 		Kind.SIGN: sign_board(m, variant, label)
 		Kind.BIN: bin(m)
 		Kind.PLANT: plant(m, variant)
+		Kind.SHOP_SHELVES: shop_shelves(m, variant)
+		Kind.FRIDGE: lights = fridge(m)
+		Kind.TILL: till(m)
 	m.xf = old
 	for l: Dictionary in lights:
 		l.position = old.call(origin + basis * l.position)
@@ -84,12 +92,7 @@ static func place(m: MeshKit, kind: Kind, origin: Vector3, yaw := 0.0, variant :
 
 static func make_light(kind: String) -> OmniLight3D:
 	var spec: Array = LIGHTS[kind]
-	var light := OmniLight3D.new()
-	light.light_color = Palette.color(spec[0])
-	light.light_energy = spec[1]
-	light.omni_range = spec[2]
-	light.shadow_enabled = spec[3]
-	return light
+	return Lighting.lamp(Palette.color(spec[0]), spec[1], spec[2])
 
 
 # --- painted text -----------------------------------------------------------------
@@ -189,6 +192,74 @@ static func change_machine(m: MeshKit) -> void:
 	m.box(Vector3(-0.17, 0.42, 0.16), Vector3(0.17, 0.56, 0.17), "frame", [], {"front": text_face("CHANGE", 0.34, 0.14, "cloth-mustard", "slate")})
 	m.box(Vector3(-0.1, 0.24, 0.16), Vector3(0.1, 0.32, 0.18), "slate")  # note slot
 	m.box(Vector3(-0.12, 0.04, 0.16), Vector3(0.12, 0.14, 0.22), "render-grey")  # coin cup
+
+
+# --- the shop ------------------------------------------------------------------------
+
+## Shop shelves, each row faced up with one thing at a time. The variant picks
+## what's stocked.
+static func shop_shelves(m: MeshKit, variant := 0) -> void:
+	m.box(Vector3(-0.75, 0, 0), Vector3(0.75, 1.75, 0.04), "render-grey")
+	for x in [-0.75, 0.71]:
+		m.box(Vector3(x, 0, 0), Vector3(x + 0.04, 1.75, 0.46), "metal-dark")
+	m.box(Vector3(-0.71, 0, 0.04), Vector3(0.71, 0.12, 0.44), "metal-dark")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([variant, "stock"])
+	var stock := ["paint-green", "cloth-mustard", "paint-oxblood", "cloth-denim", "cloth-cream", "ember", "cloth-burgundy", "grass"]
+	for k in 4:
+		var y := 0.12 + k * 0.42
+		m.box(Vector3(-0.71, y, 0.04), Vector3(0.71, y + 0.03, 0.44), "render-grey")
+		m.box(Vector3(-0.71, y - 0.03, 0.44), Vector3(0.71, y + 0.04, 0.46), "cloth-mustard" if k % 2 else "frame")
+		var x := -0.68
+		while x < 0.56:
+			var wide := rng.randf_range(0.09, 0.15)
+			var high := rng.randf_range(0.16, 0.3)
+			var tone: String = stock[rng.randi() % stock.size()]
+			for i in rng.randi_range(2, 4):
+				if x + wide > 0.7:
+					break
+				if rng.randf() < 0.9:
+					m.box(Vector3(x, y + 0.03, 0.1), Vector3(x + wide - 0.02, y + 0.03 + high, 0.4), tone)
+					m.box(Vector3(x, y + 0.03 + high * 0.35, 0.4), Vector3(x + wide - 0.02, y + 0.03 + high * 0.65, 0.41), "frame")
+				x += wide
+			x += 0.03
+
+
+## An open-fronted chiller: milk, cans and sandwiches under a cold tube.
+static func fridge(m: MeshKit) -> Array:
+	m.box(Vector3(-0.65, 0, 0), Vector3(0.65, 0.42, 0.7), "frame")
+	m.box(Vector3(-0.65, 0.42, 0), Vector3(0.65, 1.95, 0.06), "screen-cold")
+	for x in [-0.65, 0.59]:
+		m.box(Vector3(x, 0.42, 0), Vector3(x + 0.06, 1.95, 0.6), "frame")
+	m.box(Vector3(-0.65, 1.8, 0), Vector3(0.65, 1.98, 0.66), "frame", [], {"front": "cloth-denim"})
+	for k in 3:
+		var y := 0.42 + k * 0.45
+		m.box(Vector3(-0.59, y, 0.06), Vector3(0.59, y + 0.03, 0.6 - k * 0.07), "render-grey")
+		for i in 9:
+			var x := -0.55 + i * 0.123
+			if (i * 5 + k) % 11 == 0:
+				continue
+			match k:
+				0:
+					m.box(Vector3(x, y + 0.03, 0.2), Vector3(x + 0.09, y + 0.27, 0.54), "frame")
+					m.box(Vector3(x + 0.02, y + 0.27, 0.34), Vector3(x + 0.07, y + 0.31, 0.4), "cloth-denim")
+				1:
+					m.box(Vector3(x, y + 0.03, 0.2), Vector3(x + 0.1, y + 0.13, 0.5), "cloth-cream")
+					m.box(Vector3(x, y + 0.07, 0.2), Vector3(x + 0.1, y + 0.1, 0.51), "grass" if i % 3 else "paint-oxblood")
+				2:
+					m.box(Vector3(x, y + 0.03, 0.18), Vector3(x + 0.08, y + 0.19, 0.44), "paint-oxblood" if i < 5 else "paint-green")
+	return [{"kind": "fridge", "position": Vector3(0, 1.3, 0.95)}]
+
+
+## The counter with a till on it, sweets along the front.
+static func till(m: MeshKit) -> void:
+	counter(m)
+	m.box(Vector3(-0.3, 0.97, 0.06), Vector3(0.1, 1.1, 0.42), "metal-dark")
+	m.box(Vector3(-0.26, 1.1, 0.06), Vector3(0.06, 1.3, 0.16), "render-grey")
+	m.box(Vector3(-0.22, 1.16, 0.05), Vector3(0.02, 1.26, 0.06), "screen-cold")
+	for i in 6:
+		m.box(Vector3(-0.78 + i * 0.075, 0.97, 0.42), Vector3(-0.72 + i * 0.075, 1.07, 0.56),
+				["neon-rose", "cloth-mustard", "grass", "cloth-denim", "ember", "cloth-burgundy"][i])
 
 
 # --- furniture ---------------------------------------------------------------------

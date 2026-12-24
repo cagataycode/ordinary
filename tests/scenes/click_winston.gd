@@ -49,7 +49,7 @@ func _click(at: Vector2, pressed: bool) -> void:
 	event.pressed = pressed
 	event.position = at
 	event.global_position = at
-	get_viewport().push_input(event)
+	get_viewport().push_input(event, true)  # `at` is in render pixels, not window ones
 
 
 func _frames(n: int) -> void:

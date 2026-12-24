@@ -1,15 +1,27 @@
 # Implementation Plan
 
-Last updated: 2026-12-07. Goes with [design.md](design.md).
+## Playable chapter · 2026-12-22
 
-## Where we are
+`scenes/kilnside.tscn` starts the game. It extends the original street
+scene with a connected neighbourhood, a street index, a timed work week,
+saved days and a final walk. The 16 three-step stories and four optional
+encounters live in `data/stories/`. See [development](development.md)
+for the full playthrough and the macOS export.
 
-- Godot 4.6.3, Forward+, rendering at 640×360 with integer scaling. Baseline commit made.
-- Camera rig: orthographic, rotates in 45° steps, snaps to whole pixels, zoom levels 7.5 / 10 / 14, pitch −25°.
-- Toon shader (banded light, grain at 48 cells per meter), outline post-process, and color per spot from the color map.
-- The main scene's level is the generated shopping street block; the navmesh bakes at runtime. The hero is a rigged character, moved by click-to-move only so far.
-- Built and tested: the Clock, story data and story rules, and spreading color (72 tests pass).
-- Not yet playable: `data/stories/` is empty (the slice's stories exist only in [the stories doc](stories/shopping-street-and-transit-hub.md)), and there are no situations, dialogue or hero verbs in the world.
+The chapter uses a compressed 130 × 119 m street plan in
+`scripts/kilnside/plan.gd` with a single navigation mesh. Characters walk at
+4 m/s and hurry at 5.6 m/s. The laundrette and bakery have walk-in rooms.
+The other meetings play on the streets. Some actions use written stage
+directions and shared clips. Street sounds and music are synthesized.
+Kiln Road's shops, bag, wages, bus, cat and passers-by are played as in
+[the bag and money](design.md#the-bag-and-money): `amenities.gd` runs what can
+be used, `goods.gd` lists what's for sale and what each resident likes,
+`crowd.gd` walks 24 people between doors, and `bus.gd` and `cat.gd` do their
+own. `tests/scenes/kiln_road_shops.tscn` plays all of it.
+The larger layout in [Kilnside](kilnside.md) and the original production
+backlog below describe the design targets.
+
+## Original implementation notes · 2026-12-07
 
 ## Strategy
 
@@ -89,7 +101,7 @@ What to build:
   tools/
   tests/
   ```
-- [x] Screenshot tool, `tools/capture.gd`. It runs the game, saves 640×360 PNGs at every zoom level and two rotations, at a list of amounts of color everywhere, or with patches of color ("x,z,radius"):
+- [x] Screenshot tool, `tools/capture.gd`. It runs the game, saves 1280×720 PNGs at every zoom level and two rotations, at a list of amounts of color everywhere, or with patches of color ("x,z,radius"):
   ```
   godot --path . -s res://tools/capture.gd -- --out <folder> [--color 0,0.5,1] [--spread "1.5,1.5,6;10.5,1.5,20"]
   ```
@@ -114,9 +126,10 @@ Goal: one street block that holds up next to *CHANGE*.
 - [ ] Look pass: shop interiors still read too bright and flat; buildings hide the hero when the camera turns (needs a cutaway or fade).
 - [ ] Rain or snow particles at pixel scale.
 - [ ] One rigged character at about 72 px tall: walk, idle, and two postures (slumped and open). Built; still to test on people. Renders: `docs/renders/character-postures.png` (the hero slumped, neutral and open, then the older adult the same three ways) and `character-postures-profile.png` (the same from the side), from `scenes/tests/posture_lineup.tscn`.
-  - Body: our own low-poly body, built by script (`tools/art/make_character.py`, 888 triangles), each garment a flat palette token. The first try, a library mannequin (13,744 triangles, sculpted, one colour), read as too detailed at 70 px: every muscle catches a band edge and a crease highlight. Garment blocks on a low-poly body read closer to *CHANGE*. Bodies get two light bands and no grain (`KitMaterials`, body materials). The adult is built a little fuller than life (torso, arms and legs), since a true-to-life figure reads skinny at 70 px. Its collarbones start well in front of the spine, as on the library mannequin: the shared clips set the clavicle's angle, so a collarbone that starts too far back puts the arms behind the body.
-  - Body types (all 4: adult, older adult, teen, child; renders `docs/renders/body-types.png` and `body-types-profile.png`, from `scenes/tests/body_lineup.tscn`). A body type is a set of changes to the adult figure in the script's `BODIES` table: leg length, torso length (the arms follow it), head size, width, and for the older adult narrower shoulders, a fuller waist and a rounded upper back. The garments are built once on the adult and warped to the body by their bone weights, and the joints move with them, so every outfit fits every body. Each has a test look until its first resident is designed (`scenes/characters/older.tscn`, `teen.tscn`, `child.tscn`): older adult 1.62 m, teen 1.61 m with long legs and a slim build, child 1.32 m with shorter legs and a big head for the body. About 860 triangles each. The walk's stride holds at about 1.01 hip heights per second on all of them, so feet stay planted at any size.
-  - Builds (the background kit's bodies): thin, heavy, broad, tall and short, in the script's `BUILDS` table. They combine with any body type and with each other (a tall thin adult, a heavy older adult), so they add variety without adding body types. Heavy also carries its arms out at runtime (`CharacterModel.arms_out`, 12 degrees), or the clips put the arms through the belly. Renders: `docs/renders/body-builds.png` and `body-builds-profile.png` (the hero, thin, heavy, broad, tall and thin, short, heavy older adult), from `scenes/tests/build_lineup.tscn`. Still to come with the garments: a pregnant build needs a dress and longer hair to read.
+  - Body: our own low-poly bodies, built by script (`tools/art/make_body.py`, about 7,200 to 9,200 triangles), each garment a flat palette token. A garment is one smooth solid, so a sleeve runs into the shoulder and a knee bends without a seam. The first try, a library mannequin (13,744 triangles, sculpted, one colour), read as too detailed at 70 px: every muscle catches a band edge and a crease highlight. The second, 888 triangles of separate blocks, read as crude once the game went to 1440p: no hair shape, no face, gaps at the joints. Now smooth surfaces keep the shading calm, and hair, face and clothes carry the detail. Bodies get two light bands and no grain (`KitMaterials`, body materials).
+  - Residents: each of the 20 has their own body, with the skin, hair, coat and details (glasses, beard, cap, apron) of their portrait (`scripts/ui/portrait.gd`, `CAST`). `tests/test_bodies.gd` fails when a body's skin or coat no longer matches. Passers-by share nine more bodies and the hero has one, so 30 in all.
+  - Body types (all 4: adult, older adult, teen, child; renders `docs/renders/body-types.png` and `body-types-profile.png`, from `scenes/tests/body_lineup.tscn`). A body type is a set of changes to the adult figure in the `BODIES` table of `tools/art/body_rig.py`: leg length, torso length (the arms follow it), head size, width, and for the older adult narrower shoulders, a fuller waist and a rounded upper back. The garments are built once on the adult and warped to the body by their bone weights, and the joints move with them, so every outfit fits every body. Older adult 1.62 m, teen 1.61 m with long legs and a slim build, child 1.32 m with shorter legs and a big head for the body. The walk's stride holds at about 1.01 hip heights per second on all of them, so feet stay planted at any size.
+  - Builds: thin, heavy, broad, tall and short, in the same file's `BUILDS` table. They combine with any body type and with each other (a tall thin adult, a heavy older adult). A look's `soft` adds narrower shoulders and jaw, a waist and a bust. Heavy bodies also carry their arms out at runtime (`CharacterModel.arms_out`, 6 or 7 degrees), or the clips put the arms through the belly. Renders: `docs/renders/body-builds.png` and `body-builds-profile.png` (the hero, thin, heavy, broad, tall and thin, short, heavy older adult), from `scenes/tests/build_lineup.tscn`. Known limit: a skirt bunches up when its wearer sits, so nobody who sits wears one yet.
   - Mobility aids (the wheelchair is built; the rest are a decision, since the content list is closed). What each needs beyond a body:
     - Walking stick: a stick prop in the hand and a stick walk, authored with the script's own pose solver (the hand reaches the ground at each step). The cheapest, and common among older residents.
     - Rollator (a walker): a prop pushed ahead and a lower-arms layer on the walk.
@@ -145,13 +158,13 @@ Goal: one street block that holds up next to *CHANGE*.
         - Each aid is one mesh coloured from a shared texture (`colormap.png`), so it needs its faces split into palette-token materials before `KitMaterials` can colour it. The wheels are part of that mesh: turning them needs them split off too.
         - They are made for small figures, about a third of real size. At real size (chair 0.65 m wide, 1.06 m long and 0.9 m to the handles; stick 0.9 m; white cane 1.25 m; crutch 1 m) the chair fits the hero seated, and everything still reads at game scale. Render: `docs/renders/mobility-aids-scale.png` (detail: `mobility-aids-scale-detail.png`). These are flat Blender renders, not the game's shader.
         - The clips don't carry over. The figures have a six-bone rig (root, legs, torso, arms, head) with no elbows, knees or spine, so their seven wheelchair clips can't map to the humanoid profile.
-      - Poly Pizza (Poly by Google, CC-BY 3.0, needs a credits line): a walking stick (476 triangles), forearm crutches (1,136) and two wheelchairs (17k and 28k triangles, too dense for an 888-triangle body).
+      - Poly Pizza (Poly by Google, CC-BY 3.0, needs a credits line): a walking stick (476 triangles), forearm crutches (1,136) and two wheelchairs (17k and 28k triangles, too dense next to our bodies).
       - Sketchfab (CC-BY, needs the user's login): a rollator (3.8k faces), a walking frame (5.3k), a mobility scooter (10k) and a wheelchair (8.4k).
       - No free humanoid clip for a wheel push, a cane walk or a crutch walk turned up. Ailive's Injury Animation Pack (crutch limps; FBX on UE5's Manny) is paid on Fab, and Mixamo needs an Adobe login to check. Our libraries already have a seated idle, sitting down and getting up, a push and a carrying walk, so the wheelchair can be the seated idle plus an arm-push layer, like `Posture`.
   - Clips: shared from Quaternius's Universal Animation Libraries 1 and 2 (CC0, 85 clips, merged by `CharacterModel.clip_sources`). The first has idle, talk, walk, jog, sit, push, pick up, interact and kneel. The second adds carrying, folded arms, leaning on a rail, drinking, phoning, nodding and shaking the head, getting up from lying, watering and planting, and holding a lantern (render: `docs/renders/character-clips.png`, from `scenes/tests/clip_lineup.tscn`). Still missing: standing while carrying, a wave, the listening pose, the watch glance, and lend a hand. Every body is mapped to Godot's humanoid profile with the silhouette fix on (`tools/art/library_import.gd`), so one clip set drives any body. The scripted rig has the profile's bones one for one (a missing upper chest bent the arms wrong).
   - `CharacterModel` (`scripts/characters/`) plays clips by role, matches the walk and jog rate to ground speed so feet don't slide, and steps animation at 12 fps like drawn frames. `Posture`, a `SkeletonModifier3D`, bends spine, neck, head and shoulders on top of any clip, from -1 (open) to 1 (slumped), so a slumped resident also walks and sits slumped. It also carries an older body's stoop (`stoop`, 0 to 1): upper back rounded, head forward, chin up. A stoop has to be a layer, because animation overrides any bend in the skeleton's rest pose. It keeps the gaze level, so age doesn't read as slumped, and the two add up.
-  - Per character from here: a look in the script (body type and colours), then two commands (build, map) and a scene with the clip sources and, for older adults, the stoop. Residents reuse every clip.
-  - Measured: the walk clip fits 1.03 hip heights per second (0.93 m/s on the hero), the jog 2.7 (2.4 m/s). At the current 4 m/s the hero jogs with the clip at 1.65x; see the walking speed in [kilnside.md](kilnside.md#size-and-pace). About 140 fps on the development Mac with five characters in view (not the target hardware).
+  - Per character from here: a look in `LOOKS` (`tools/art/make_body.py`: body, hair, face, garments and colours), one command to build it, an import setting with its bone map, and a scene with the clip sources and, for older adults, the stoop. Every body reuses every clip. Folded arms, a phone at the ear and hands on a lap are placed on each body by `Posture.rest_on`, since the clips were made for one body; `front` in the scene says how far the torso reaches forward. `CharacterModel.feet_in` moves the feet under the hips while someone stands, because the shared idle clip stands with them wide apart.
+  - Measured on every body: the walk clip's planted foot moves 1.03 hip heights per second (0.93 m/s on the hero), the jog's 6.2 (5.6 m/s, a long run). So a jog keeps its step rate and shortens the stride to the speed (`Posture.stride`), which keeps the planted foot within about 6% of the ground's speed; see the walking speed in [kilnside.md](kilnside.md#size-and-pace).
   - Open: night contrast (a navy coat on night pavement reads dark; lighter or warmer garment tokens, or a rim light, would help); faces at this size; whether people can tell slumped from open.
 - [x] Warmth prototype: a global shader value drove saturation and a cold or warm tint in the post-process (`shaders/pixel_outline.gdshader`), one value for the whole screen.
 - [x] Color per spot, for the [spreading color](design.md#color-spreads-from-peoples-places). The post-process works out each pixel's spot of ground from the depth buffer and reads the color map there (shader globals `color_map`, `color_map_rect`). The map's edge band is dithered in cells of 2 screen pixels. Named residents mark their pixels instead (toon.gdshader's `person_code`, carried in the roughness buffer, which Godot 4.6 stores as written) and get their own grade. Render: `docs/renders/spreading-color.png` (grey; a Trusting patch at the laundrette; Accepting, with a stand-in resident at ease and one at full strain; Contributing).
@@ -223,7 +236,8 @@ Data-driven and unit-tested, without real content yet.
   - Built: `HeroTraits` (`scripts/story/`), held by the `Stories` autoload and settled with the stories each night. Tested in `tests/test_conversation.gd`.
 - [ ] **Highlight key**: hold to outline every person and usable thing in range, alike ([dialogue](design.md#dialogue)). The outline post-process can draw it.
   - Built for people: the `highlight` action (Tab, the right mouse button, the left shoulder button) sets the `highlight` shader global from `main.gd`, and `pixel_outline.gdshader` rings everyone carrying a `person_code` within 15 m of the hero (`HIGHLIGHT_RANGE`) in one pixel of window-warm.
-  - Still to do: usable things (seats, the hero's door), which carry no code the outline pass can read yet, and background people once they exist.
+  - Usable things on Kiln Road show their names while it is held (`BagUI.tags`).
+  - Still to do: seats, the hero's door and passers-by, which carry no code the outline pass can read yet.
 - [x] **HUD** (`scripts/ui/hud.gd`, in `main.tscn`), following [telling the time](design.md#days-and-time): the day and time top left, always on, and under them the hero's next fixed point from `GameTime.hero_plan` ("Work: the 8:20 train", "Home after 18:00", "Home by 3:00"). It sits below the routine's cards, so a fade covers it. The minimap is an [open question](design.md#open-questions).
 - [ ] **Save and load**: clock, story states, stats, area changes.
 - [ ] **Debug overlay**, essential since everything is hidden. It shows area warmth, the color map, and each story's state, strain and next situation, with commands to advance the day and set state or strain. So far: the day and time, and buttons to jump an hour or sleep; a "Color everywhere" slider; and "Spread here", which puts a patch at the hero's feet at once and grows it through the three sizes when pressed again in the same spot.
