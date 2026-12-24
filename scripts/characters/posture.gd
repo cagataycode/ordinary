@@ -20,6 +20,9 @@ extends SkeletonModifier3D
 ## How far the feet are brought in under the hips: 0 as animated, 1 right
 ## below them. The library's standing clips plant them far apart.
 @export_range(0.0, 1.0) var feet_in := 0.0
+## How far the feet reach ahead and behind, as a share of the clip's own
+## stride. The library's jog is a long run; a slower one takes shorter steps.
+@export_range(0.0, 1.0) var stride := 1.0
 
 ## Per bone, in degrees at full slump and at full openness:
 ##   x  pitch: the top of the bone tips forward (a bone pointing down swings back)
@@ -71,7 +74,8 @@ var _axes := Basis.IDENTITY
 
 func _process_modification() -> void:
 	var skeleton := get_skeleton()
-	if skeleton == null or (is_zero_approx(slump) and is_zero_approx(stoop) and is_zero_approx(arms_out) and is_zero_approx(feet_in)):
+	if skeleton == null or (is_zero_approx(slump) and is_zero_approx(stoop) and is_zero_approx(arms_out)
+			and is_zero_approx(feet_in) and is_equal_approx(stride, 1.0)):
 		return
 	if _bones.is_empty():
 		_setup(skeleton)
@@ -85,6 +89,8 @@ func _process_modification() -> void:
 		_rotate(skeleton, bone, turn)
 	if not is_zero_approx(feet_in):
 		_close_stance(skeleton)
+	elif stride < 1.0:
+		_shorten_stride(skeleton)
 
 
 # Rotates the bone in skeleton space about its own joint: in the parent's
@@ -137,6 +143,51 @@ func _close_stance(skeleton: Skeleton3D) -> void:
 	if parent >= 0:
 		up = skeleton.get_bone_global_pose(parent).basis.inverse() * up
 	skeleton.set_bone_pose_position(hips, skeleton.get_bone_pose_position(hips) + up)
+
+
+# Brings the feet toward the hips fore and aft only, bending the knees to fit.
+# The hips keep the clip's own bounce.
+func _shorten_stride(skeleton: Skeleton3D) -> void:
+	for side: String in ["Left", "Right"]:
+		var foot := skeleton.find_bone(side + "Foot")
+		if foot < 0:
+			return
+		var hip := skeleton.get_bone_global_pose(skeleton.find_bone(side + "UpperLeg")).origin
+		var pose := skeleton.get_bone_global_pose(foot)
+		var knee := skeleton.get_bone_global_pose(skeleton.find_bone(side + "LowerLeg")).origin
+		var ahead := (pose.origin - hip).dot(_axes.z)
+		_reach(skeleton, side + "UpperLeg", side + "LowerLeg", side + "Foot",
+				pose.origin - _axes.z * ahead * (1.0 - stride), knee + _axes.z * 0.2)
+		_turn_to(skeleton, foot, pose.basis.get_rotation_quaternion())
+
+
+# Bends a two-bone limb so its end lands on `goal`, its middle joint toward
+# `pole`. Points are in skeleton space.
+func _reach(skeleton: Skeleton3D, upper: String, lower: String, tip: String, goal: Vector3, pole: Vector3) -> void:
+	var u := skeleton.find_bone(upper)
+	var l := skeleton.find_bone(lower)
+	var t := skeleton.find_bone(tip)
+	var root := skeleton.get_bone_global_pose(u).origin
+	var joint := skeleton.get_bone_global_pose(l).origin
+	var a := root.distance_to(joint)
+	var b := joint.distance_to(skeleton.get_bone_global_pose(t).origin)
+	var to := goal - root
+	var far := clampf(to.length(), absf(a - b) + 0.01, a + b - 0.002)
+	var along := to.normalized()
+	var side := (pole - root) - along * (pole - root).dot(along)
+	if side.length() < 0.001:
+		return
+	var cosine := clampf((a * a + far * far - b * b) / (2.0 * a * far), -1.0, 1.0)
+	var bent := root + along * a * cosine + side.normalized() * a * sqrt(1.0 - cosine * cosine)
+	_rotate(skeleton, u, Quaternion((joint - root).normalized(), (bent - root).normalized()))
+	joint = skeleton.get_bone_global_pose(l).origin
+	var end := skeleton.get_bone_global_pose(t).origin
+	_rotate(skeleton, l, Quaternion((end - joint).normalized(), (root + along * far - joint).normalized()))
+
+
+# Gives a bone this rotation in skeleton space.
+func _turn_to(skeleton: Skeleton3D, bone: int, wanted: Quaternion) -> void:
+	_rotate(skeleton, bone, wanted * skeleton.get_bone_global_pose(bone).basis.get_rotation_quaternion().inverse())
 
 
 func _setup(skeleton: Skeleton3D) -> void:

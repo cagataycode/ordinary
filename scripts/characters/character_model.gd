@@ -32,10 +32,11 @@ extends Node3D
 ## Plays animation in steps at this rate, like drawn sprite frames. 0 is smooth.
 @export var anim_fps := 12.0
 ## Ground speed at which each moving clip's feet don't slide, in hip heights
-## per second, so it holds for any body. Measured from foot travel on the
-## library mannequin and our hero: Walk 1.01-1.05, Jog_Fwd 2.67-2.73.
+## per second, so it holds for any body. Measured from the planted foot on
+## every body: Walk 1.03, Jog_Fwd 6.2 (a long run). The jog keeps a jogger's
+## step rate and shortens the stride to fit the speed (Posture.stride).
 @export var walk_stride := 1.03
-@export var jog_stride := 2.7
+@export var jog_stride := 6.2
 ## Above this ground speed (m/s) the character jogs instead of walking.
 @export var jog_above := 1.6
 @export var idle_clip := "Idle"
@@ -63,6 +64,7 @@ var _gesture_left := 0.0  # Seconds of a one-off clip still to play.
 var _gesture_done := Callable()
 ## Hip height above the feet, in metres, scale included.
 var _hip_height := 1.0
+var _stride := 1.0  # Share of the jog's stride that fits the speed.
 
 
 func _enter_tree() -> void:
@@ -153,7 +155,9 @@ func move(speed: float) -> void:
 		idle()
 		return
 	if speed > jog_above:
-		_play("Jog_Fwd", speed / (jog_stride * _hip_height))
+		var rate := clampf(0.95 + 0.06 * speed, 1.0, 1.3)
+		_play("Jog_Fwd", rate)
+		_stride = clampf(speed / (jog_stride * _hip_height * rate), 0.0, 1.0)
 	else:
 		_play("Walk", speed / (walk_stride * _hip_height))
 
@@ -190,6 +194,7 @@ func _settle(share: float) -> void:
 	var clip := _player.current_animation
 	var standing := clip.begins_with("Idle") or clip in STANDING
 	_posture.feet_in = move_toward(_posture.feet_in, feet_in if standing else 0.0, feet_in * share)
+	_posture.stride = move_toward(_posture.stride, _stride if clip == "Jog_Fwd" else 1.0, share)
 
 
 static func _shared_clips(sources: Array[PackedScene]) -> AnimationLibrary:
