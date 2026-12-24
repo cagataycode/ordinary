@@ -399,15 +399,19 @@ Every building that is open, and when.
 
 | Where | Place | Run by | Open |
 |---|---|---|---|
-| Kiln Road, canal bridge | The Navigation, a pub | Background | 12–23 |
+| Kiln Road, canal bridge | The Navigation, a pub: a half and the talk | Background | 12–23 |
 | Kiln Road north | Lucky Star bookmaker | Background (Gary outside) | 9–22 |
-| Kiln Road north | Charity shop | Background volunteers | 10–16 |
-| Kiln Road north | Kiln Road Pharmacy | Dev's mother | 9–18 |
-| Kiln Road north | Mini Market | Hana (background) | 7–23 |
+| Kiln Road north | Charity shop, a counter outside | Background volunteers | 10–19, so the hero can get there after work |
+| Kiln Road north | Kiln Road Pharmacy, a counter outside | Dev's mother | 8–19 |
+| Kiln Road north | Mini Market, a shop to walk into | Hana (background) | All hours |
+| Kiln Road north | The bus stop: the 14, every 20 minutes, to the Halt, Civic Street, Basin Walk and Pottery Row | | All hours |
+| Kiln Road north | Vending machine, which sticks | | All hours |
+| Kiln Road north, Station Road corner | Greengrocer, a counter outside | Background | 8–19 |
 | Kiln Road north | Laundrette | Winston | All night |
 | Kiln Road north | Lyle's (shuttered) | Fiona | Opens after her story |
-| Kiln Road south | Barber | Background | 9–18, closed Sunday |
+| Kiln Road south | Barber: a trim and the talk | Background | 8–19, closed Sunday |
 | Kiln Road south | Post office counter and newsagent | Background | 7–17 |
+| Kiln Road south | Phone box: anyone the hero has met, or the speaking clock | | All hours |
 | Clay Street corner | The Kilnworkers, a corner pub | Background | 16–23 |
 | Station Road | The Fryer | Bev (background) | 17–01 |
 | Station Road | Kilnside Cars taxi office | Nadia | All night |

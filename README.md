@@ -27,13 +27,19 @@ project folder with Godot 4.6.3 installed. Press Enter to start, continue, or sk
 - **M** opens a street map. Click an address to walk there. A meeting on
   the way can interrupt the walk.
 - **Wait** passes half an hour. The map offers shorter and longer waits.
-  Weekdays, the 8:20 train takes you to work. You return at 17:30.
+  Weekdays, the 8:20 train takes you to work. You return at 17:30 with
+  £12 to spend.
 - **Home** walks you back to Pottery Row. You can sleep from 18:00.
   At 3 in the morning you go home automatically.
 - **Click** the ground to walk there. **Double-click** to hurry.
 - **Click a person** to walk up to them, or a bench to sit down.
 - **Press and hold on yourself** to wait while time passes.
-- **Hold Tab** (or the right mouse button) to see who's around to talk to.
+- **Hold Tab** (or the right mouse button) to see who's around to talk to,
+  and the names of the shops and things you can use.
+- **Click a shop, the phone box, the bus stop or a machine** to walk up and use
+  it, or press **Enter** when you're next to it.
+- **B** opens your bag. Pick a thing with a click or the number keys to eat it,
+  read it or give it to someone close by.
 - **Space** stops. **Q** and **E** turn the camera. The **mouse wheel** zooms.
 - The game opens full screen. **F** switches to a window and back. To leave,
   press **M**, then **Save and quit**.

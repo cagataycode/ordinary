@@ -13,6 +13,11 @@ The chapter uses a compressed 130 × 119 m street plan in
 4 m/s and hurry at 5.6 m/s. The laundrette and bakery have walk-in rooms.
 The other meetings play on the streets. Some actions use written stage
 directions and shared clips. Street sounds and music are synthesized.
+Kiln Road's shops, bag, wages, bus, cat and passers-by are played as in
+[the bag and money](design.md#the-bag-and-money): `amenities.gd` runs what can
+be used, `goods.gd` lists what's for sale and what each resident likes,
+`crowd.gd` walks 24 people between doors, and `bus.gd` and `cat.gd` do their
+own. `tests/scenes/kiln_road_shops.tscn` plays all of it.
 The larger layout in [Kilnside](kilnside.md) and the original production
 backlog below describe the design targets.
 
@@ -231,7 +236,8 @@ Data-driven and unit-tested, without real content yet.
   - Built: `HeroTraits` (`scripts/story/`), held by the `Stories` autoload and settled with the stories each night. Tested in `tests/test_conversation.gd`.
 - [ ] **Highlight key**: hold to outline every person and usable thing in range, alike ([dialogue](design.md#dialogue)). The outline post-process can draw it.
   - Built for people: the `highlight` action (Tab, the right mouse button, the left shoulder button) sets the `highlight` shader global from `main.gd`, and `pixel_outline.gdshader` rings everyone carrying a `person_code` within 15 m of the hero (`HIGHLIGHT_RANGE`) in one pixel of window-warm.
-  - Still to do: usable things (seats, the hero's door), which carry no code the outline pass can read yet, and background people once they exist.
+  - Usable things on Kiln Road show their names while it is held (`BagUI.tags`).
+  - Still to do: seats, the hero's door and passers-by, which carry no code the outline pass can read yet.
 - [x] **HUD** (`scripts/ui/hud.gd`, in `main.tscn`), following [telling the time](design.md#days-and-time): the day and time top left, always on, and under them the hero's next fixed point from `GameTime.hero_plan` ("Work: the 8:20 train", "Home after 18:00", "Home by 3:00"). It sits below the routine's cards, so a fade covers it. The minimap is an [open question](design.md#open-questions).
 - [ ] **Save and load**: clock, story states, stats, area changes.
 - [ ] **Debug overlay**, essential since everything is hidden. It shows area warmth, the color map, and each story's state, strain and next situation, with commands to advance the day and set state or strain. So far: the day and time, and buttons to jump an hour or sleep; a "Color everywhere" slider; and "Spread here", which puts a patch at the hero's feet at once and grows it through the three sizes when pressed again in the same spot.

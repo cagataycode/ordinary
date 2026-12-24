@@ -130,7 +130,7 @@ Decided 2026-12-06. These ten are the whole of what the hero can do, and every s
 | Notice   | **Stop and listen** | Standing still sharpens nearby sound, and quiet cues come through: a radio through a wall, a cough in an arch. The signature verb.                                                           |
 | Be there | **Sit**             | Benches, steps, chairs, the bus shelter.                                                                                                                                                     |
 |          | **Wait**            | Let time pass in place, until someone's hour or until a bus has gone. It stops when something happens nearby. It's how promises are kept, and the hero glances at their watch as they do it. |
-| Hands    | **Carry**           | Pick up, give, put down. One thing at a time.                                                                                                                                                |
+| Hands    | **Carry**           | Pick up, give, put down. Small things go in [the bag](#the-bag-and-money).                                                                                                                   |
 |          | **Use**             | Doors, washing machines, kettles, a shop counter.                                                                                                                                            |
 |          | **Lend a hand**     | A short action alongside someone: hold, push, lift, fold. Always with them, never instead of them.                                                                                           |
 | Talk     | **Talk**            | Opens a situation's options: "…" (staying, saying nothing), the story's trait approach and a tempting wrong answer (see [Dialogue](#dialogue)). Walking away is leaving.                     |
@@ -139,13 +139,24 @@ Decided 2026-12-06. These ten are the whole of what the hero can do, and every s
 **Not verbs, on purpose:**
 
 - Fighting, stealing, jumping and climbing fail "an ordinary day".
-- No money system: buying something is a fixed act at a counter.
-- No inventory: one thing in hand.
-- No phone or map screen: street signs and a map board at the Halt do that job.
+- No haggling, debts or prices that move: money buys small things, and [never a story](#the-bag-and-money).
+- No phone in the pocket: the red box on Kiln Road does that job.
 - No journal or quest log.
 - No "fix" action: lend a hand is always alongside someone, which keeps [pillar 2](#pillars).
 
 Every step in Kilnside's 32 drafts can be played with these verbs. They cost about 15 hero animations: walk, hurry, three sits, the listening pose, carry and give, use, four lend-a-hand moves, a few talk gestures, and sleep. A resident needs only standing, walking, sitting, their own idle, and their half of the lend-a-hand moves.
+
+### The bag and money
+
+The hero has a bag with six slots and a little money, so there is something to do on the streets between stories.
+
+- **Money.** The hero starts with £6.40 and gets £12.00 each working day on the way home, after rent and bills. Nothing has to be bought: a player who never spends a penny misses no story.
+- **Things.** 29 small things (`scripts/kilnside/goods.gd`), each sold where a person would look for it. They can be eaten, read, given or binned.
+- **Presents.** A resident the hero has met takes one present a day: a treat, or the one thing they like, which then stands next to their name in Street Notes. Strangers say no. A present never moves a story: that takes being there ([pillar 2](#pillars)).
+- **Finding people.** The newspaper, the barber, the pub and the phone box say where someone can be found and when. The first three give the sound, never the name. The phone only reaches people the hero has met.
+- **The cat** keeps away until it has been fed. After three days of meals it follows the hero about.
+
+Everything Kiln Road offers, and when, is in [Shops and places](kilnside-stories.md#shops-and-places).
 
 ## The neighborhood
 
