@@ -1,6 +1,6 @@
 extends Node3D
 ## Everything on Kiln Road the hero can use: Hana's shop, the counters, the
-## vending machine, the phone box and the bus
+## vending machine, the phone box, the bus, and the cat
 ## (docs/design.md#the-bag-and-money). Works out what using a thing does;
 ## BagUI shows the lists and reports what was picked.
 const Goods = preload("res://scripts/kilnside/goods.gd")
@@ -41,6 +41,7 @@ const NEWS := {
 var bag := Bag.new()
 var view := View.new()
 var bus := preload("res://scripts/kilnside/bus.gd").new()
+var cat := preload("res://scripts/kilnside/cat.gd").new()
 var crowd := preload("res://scripts/kilnside/crowd.gd").new()
 var things: Array[Usable] = []
 ## Resident id -> the thing they liked, for Street Notes.
@@ -72,6 +73,8 @@ func setup(game: Node) -> void:
 	_rooms()
 	add_child(bus)
 	bus.setup([_hero])
+	add_child(cat)
+	cat.setup(_hero)
 	add_child(crowd)
 	crowd.setup(game.town, _hero)
 	bus.watch = crowd.bodies()
@@ -234,6 +237,7 @@ func update(delta: float, playing: bool) -> void:
 		if k.has("goods"):
 			k.goods.visible = here
 	bus.update(delta, playing and Clock.is_running())
+	cat.update(delta, playing)
 	crowd.update(delta, playing)
 	for t in things:
 		if t.has_meta(&"when"):
@@ -257,7 +261,7 @@ func _tags() -> void:
 					"Enter   " + t.prompt if t == here else t.title, t == here or t == under])
 	var who := receiver()
 	if who and wants(who) and not view.is_open() and not _bubbles.has(who) and tags.is_empty():
-		tags.append([who.global_position + Vector3.UP * 2.0, "B   Give something", true])
+		tags.append([who.global_position + Vector3.UP * (0.75 if who == cat else 2.0), "B   Give something", true])
 	view.tags(tags, _talk.passing_rects())
 
 
@@ -291,15 +295,16 @@ func pick(at: Vector2) -> Usable:
 	return best
 
 
-## The passer-by under a point on the screen.
+## The passer-by or cat under a point on the screen.
 func pick_body(at: Vector2) -> Node3D:
 	var cam: Camera3D = _game.camera_rig.camera
 	var pixels := get_viewport().get_visible_rect().size.y / cam.size
-	for who: Node3D in crowd.bodies():
+	for who: Node3D in crowd.bodies() + [cat]:
 		if not who.is_visible_in_tree():
 			continue
+		var top := 0.4 if who == cat else 1.7
 		var line := Geometry2D.get_closest_point_to_segment(at, cam.unproject_position(who.global_position),
-				cam.unproject_position(who.global_position + Vector3.UP * 1.7))
+				cam.unproject_position(who.global_position + Vector3.UP * top))
 		if at.distance_to(line) < maxf(16, 0.35 * pixels):
 			return who
 	return null
@@ -327,7 +332,9 @@ func _arrived() -> void:
 
 
 func _reached(who: Node3D) -> void:
-	if crowd.has(who):
+	if who == cat:
+		_stroke()
+	elif crowd.has(who):
 		say(who, crowd.greet(who))
 
 
@@ -572,13 +579,17 @@ func _use_item(slot: int) -> void:
 	say(_hero, Goods.ITEMS[item].line)
 
 
-## Who is close enough to be handed something.
+## Who is close enough to be handed something. The cat comes first for its
+## own food, and last for anything else.
 func receiver() -> Node3D:
+	var item := view.chosen()
+	if cat.is_visible_in_tree() and _reach(cat) and (item in Goods.CAT_FOOD or (item == &"" and wants(cat))):
+		return cat
 	var best: Node3D = null
 	for who: Node3D in get_tree().get_nodes_in_group(&"residents") + crowd.bodies():
 		if who.is_visible_in_tree() and _reach(who) and (best == null or _away(who) < _away(best)):
 			best = who
-	return best
+	return best if best or not (cat.is_visible_in_tree() and _reach(cat)) else cat
 
 
 func _away(who: Node3D) -> float:
@@ -591,12 +602,16 @@ func _reach(who: Node3D) -> bool:
 
 ## Something in the bag is for them: worth a word over their head.
 func wants(who: Node3D) -> bool:
+	if who == cat:
+		return bag.items.any(func(i: StringName) -> bool: return i in Goods.CAT_FOOD)
 	if who.story_id == &"" or Stories.book.state_of(who.story_id).last_visit() < 0 or _gift_days.get(who.story_id, -1) == Clock.day:
 		return false
 	return bag.items.any(func(i: StringName) -> bool: return i in Goods.TREATS or i == Goods.LIKES[who.story_id][0])
 
 
 func name_of(who: Node3D) -> String:
+	if who == cat:
+		return "the cat"
 	var s := Stories.book.state_of(who.story_id) if who is CharacterModel and who.story_id != &"" else null
 	if s == null or s.last_visit() < 0 or s.story.resident.begins_with("The "):
 		return "them"
@@ -611,6 +626,14 @@ func give(slot: int, who: Node3D) -> bool:
 	view.close()
 	_hero.stop()
 	_hero.face(who.global_position)
+	if who == cat:
+		if item not in Goods.CAT_FOOD:
+			say(_hero, "It sniffs, and looks away.")
+			return false
+		bag.take(slot)
+		act(&"Fixing", 2.6)
+		say(_hero, cat.feed(Clock.day), 3.4)
+		return true
 	var answer: Dictionary
 	var id: StringName = who.story_id
 	if id == &"":
@@ -651,6 +674,18 @@ func _pass_across(item: StringName, who: Node3D) -> void:
 	t.tween_callback(thing.queue_free)
 
 
+func _stroke() -> void:
+	_hero.face(cat.global_position)
+	if cat.meals == 0:
+		cat.shy()
+		say(_hero, "Not yet. Maybe if I brought something.")
+		return
+	cat.stay(4.0)
+	act(&"Fixing", 3.2)
+	_game.audio.effect("purr")
+	say(_hero, "It leans in." if cat.meals < 3 else "It was waiting for me.")
+
+
 # --- the day --------------------------------------------------------------------------
 
 func pay_day() -> void:
@@ -659,7 +694,7 @@ func pay_day() -> void:
 
 
 func snapshot() -> Dictionary:
-	return {bag = bag.snapshot(), liked = liked.duplicate(), days = _gift_days.duplicate(), stuck = _stuck}
+	return {bag = bag.snapshot(), liked = liked.duplicate(), days = _gift_days.duplicate(), cat = cat.snapshot(), stuck = _stuck}
 
 
 func restore(saved: Dictionary) -> void:
@@ -667,3 +702,4 @@ func restore(saved: Dictionary) -> void:
 	liked = saved.get("liked", {}).duplicate()
 	_gift_days = saved.get("days", {}).duplicate()
 	_stuck = saved.get("stuck", &"")
+	cat.restore(saved.get("cat", {}))
