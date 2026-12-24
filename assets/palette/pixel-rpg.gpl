@@ -43,6 +43,11 @@ Columns: 8
 122  59  34	hair-auburn
 154 150 143	hair-grey
 200 164 106	hair-blond
+228 213 186	hair-white
+190 180 164	hair-silver
+ 82  73  88	hair-smoke
+170  71  41	hair-ginger
+ 84  42  52	hair-plum
  44  53  80	cloth-navy
  89  96  58	cloth-olive
  58  58  60	cloth-charcoal
@@ -50,6 +55,7 @@ Columns: 8
 107  40  50	cloth-burgundy
  62  88 118	cloth-denim
 216 207 187	cloth-cream
+193  74  68	cloth-red
  63  95 122	hero-coat
 201 160  58	hero-scarf
  52  54  61	hero-trousers
