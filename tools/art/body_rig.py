@@ -132,7 +132,9 @@ def joint(name):
     """A joint of the current body type."""
     base = name.split(".")[0]
     if base in ARM_JOINTS:
-        return warp(ref_joint(name), {"upper_arm.L": 1.0})
+        # As the collarbone, which has no thickness: a thicker arm must not
+        # move the wrist further from the elbow.
+        return warp(ref_joint(name), {"clavicle.L": 1.0})
     return warp(ref_joint(name), {JOINT_REGIONS.get(base, "torso"): 1.0})
 
 
