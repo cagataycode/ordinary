@@ -43,6 +43,9 @@ var view := View.new()
 var bus := preload("res://scripts/kilnside/bus.gd").new()
 var crowd := preload("res://scripts/kilnside/crowd.gd").new()
 var things: Array[Usable] = []
+## Resident id -> the thing they liked, for Street Notes.
+var liked := {}
+var _gift_days := {}
 var _keepers: Array[Dictionary] = []
 var _game: Node
 var _hero: Player
@@ -77,6 +80,7 @@ func setup(game: Node) -> void:
 	game.guide.toolbar.add_child(view)
 	view.buy.connect(_buy)
 	view.use.connect(_use_item)
+	view.give.connect(func(slot: int) -> void: give(slot, receiver()))
 	view.drop.connect(func(slot: int) -> void: bag.take(slot))
 	view.picked.connect(_picked)
 	view.closed.connect(func() -> void:
@@ -237,6 +241,8 @@ func update(delta: float, playing: bool) -> void:
 	if not playing:
 		view.close()
 		return
+	var who := receiver()
+	view.receiver(name_of(who) if who else "")
 	_tags()
 
 
@@ -249,6 +255,9 @@ func _tags() -> void:
 		if t.visible and not view.is_open() and (t == here or t == under or (all and t.distance(_hero.global_position) < 15)):
 			tags.append([t.global_position + Vector3.UP * (t.height + 0.25),
 					"Enter   " + t.prompt if t == here else t.title, t == here or t == under])
+	var who := receiver()
+	if who and wants(who) and not view.is_open() and not _bubbles.has(who) and tags.is_empty():
+		tags.append([who.global_position + Vector3.UP * 2.0, "B   Give something", true])
 	view.tags(tags, _talk.passing_rects())
 
 
@@ -563,11 +572,83 @@ func _use_item(slot: int) -> void:
 	say(_hero, Goods.ITEMS[item].line)
 
 
+## Who is close enough to be handed something.
+func receiver() -> Node3D:
+	var best: Node3D = null
+	for who: Node3D in get_tree().get_nodes_in_group(&"residents") + crowd.bodies():
+		if who.is_visible_in_tree() and _reach(who) and (best == null or _away(who) < _away(best)):
+			best = who
+	return best
+
+
+func _away(who: Node3D) -> float:
+	return who.global_position.distance_to(_hero.global_position)
+
+
+func _reach(who: Node3D) -> bool:
+	return _away(who) < 2.7
+
+
+## Something in the bag is for them: worth a word over their head.
+func wants(who: Node3D) -> bool:
+	if who.story_id == &"" or Stories.book.state_of(who.story_id).last_visit() < 0 or _gift_days.get(who.story_id, -1) == Clock.day:
+		return false
+	return bag.items.any(func(i: StringName) -> bool: return i in Goods.TREATS or i == Goods.LIKES[who.story_id][0])
+
+
 func name_of(who: Node3D) -> String:
 	var s := Stories.book.state_of(who.story_id) if who is CharacterModel and who.story_id != &"" else null
 	if s == null or s.last_visit() < 0 or s.story.resident.begins_with("The "):
 		return "them"
 	return s.story.resident.get_slice(" ", 0)
+
+
+## Hands over what's in a slot, if they'll have it. True if it changed hands.
+func give(slot: int, who: Node3D) -> bool:
+	if who == null or slot < 0 or slot >= bag.items.size():
+		return false
+	var item := bag.items[slot]
+	view.close()
+	_hero.stop()
+	_hero.face(who.global_position)
+	var answer: Dictionary
+	var id: StringName = who.story_id
+	if id == &"":
+		answer = {taken = item in Goods.TREATS, liked = false}
+		answer.says = crowd.thanks() if answer.taken else "No, you're all right. Ta, though."
+		crowd.stop(who)
+	else:
+		answer = Goods.offer(id, item, Stories.book.state_of(id).last_visit() >= 0, _gift_days.get(id, -1) == Clock.day)
+	say(who, answer.says, 3.4)
+	if not answer.taken:
+		return false
+	bag.take(slot)
+	act(&"Interact")
+	who.gesture(&"Interact" if id == &"" else &"Yes")
+	_pass_across(item, who)
+	if id != &"":
+		_gift_days[id] = Clock.day
+		if answer.liked:
+			liked[id] = item
+			_game.audio.effect("warm")
+	return true
+
+
+# The thing itself crosses from hand to hand.
+func _pass_across(item: StringName, who: Node3D) -> void:
+	var paint: Array = Icons.ITEMS[item]
+	var thing := Node3D.new()
+	add_child(thing)
+	_game.town.art.box(thing, Vector3.ZERO, Vector3(0.16, 0.18, 0.12), paint[1])
+	_game.town.art.box(thing, Vector3(0, 0, 0.062), Vector3(0.16, 0.07, 0.01), paint[2])
+	Lighting.moving(thing)
+	var between := (who.global_position - _hero.global_position).normalized()
+	thing.global_position = _hero.global_position + between * 0.35 + Vector3.UP * 1.05
+	var t := thing.create_tween()
+	t.tween_interval(0.35)
+	t.tween_property(thing, "global_position", who.global_position - between * 0.3 + Vector3.UP * 1.05, 0.5)
+	t.tween_interval(0.3)
+	t.tween_callback(thing.queue_free)
 
 
 # --- the day --------------------------------------------------------------------------
@@ -578,9 +659,11 @@ func pay_day() -> void:
 
 
 func snapshot() -> Dictionary:
-	return {bag = bag.snapshot(), stuck = _stuck}
+	return {bag = bag.snapshot(), liked = liked.duplicate(), days = _gift_days.duplicate(), stuck = _stuck}
 
 
 func restore(saved: Dictionary) -> void:
 	bag.restore(saved.get("bag", {}), Goods.ITEMS)
+	liked = saved.get("liked", {}).duplicate()
+	_gift_days = saved.get("days", {}).duplicate()
 	_stuck = saved.get("stuck", &"")

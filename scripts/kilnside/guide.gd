@@ -1,6 +1,7 @@
 extends CanvasLayer
 const Plan = preload("res://scripts/kilnside/plan.gd")
 const Notebook = preload("res://scripts/kilnside/notebook.gd")
+const Goods = preload("res://scripts/kilnside/goods.gd")
 const INK := Color("141b2e")
 const PAPER := Color("fff1cf")
 const HONEY := Color("ffc165")
@@ -32,6 +33,8 @@ var _buttons := {}
 var _generation := 0
 var reading := false
 var buildings: Array[Building] = []
+## Resident id -> the thing they liked.
+var notes_about := {}
 
 
 func _ready() -> void:
@@ -288,6 +291,8 @@ func show_notes(index := 0) -> void:
 			var where := "Another day" if not s.can_play(Clock.day) else Notebook.address(s.situation().place)
 			if s.is_done():
 				where = Notebook.address(s.story.contribution.place if s.story.required else s.story.place)
+			if notes_about.has(s.story.id):
+				where += "    /    likes "+Goods.title(notes_about[s.story.id]).to_lower()
 			_line(s.story.resident+"    /    "+where,337,y+1,278,RUST)
 			_line(s.memory if s.memory != "" else s.story.cue.caption,337,y+18,278,INK)
 	if visits.is_empty():

@@ -70,6 +70,7 @@ func _ready() -> void:
 	# Before the navmesh is baked, so people walk round the counters.
 	town.add_child(amenities)
 	amenities.setup(self)
+	guide.notes_about = amenities.liked
 	guide.start.connect(_start)
 	guide.menu.connect(_map)
 	guide.visit.connect(visit)
@@ -133,6 +134,7 @@ func _start(resume: bool) -> void:
 	if resume and _saved:
 		_place_hero(save.restore(_saved,town.spots))
 		amenities.restore(save.town(_saved))
+		guide.notes_about = amenities.liked
 		town.refresh(Clock.day)
 		staging.reset(Clock.day)
 		$ColorSpread.repaint()
