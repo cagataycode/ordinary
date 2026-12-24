@@ -30,7 +30,7 @@ const GOLD := Color("ffc165")
 const MINT := Color("89dfc6")
 const HEAD := 1.95  # Meters above a person's feet the bubble's tail points at.
 const MARGIN := 4.0
-const TOP := 10.0  # Kept clear at the top of the screen for the day and time.
+const TOP := 36.0  # Kept clear at the top of the screen for the money and the bag.
 
 var _bubble: PanelContainer
 var _bubble_label: Label

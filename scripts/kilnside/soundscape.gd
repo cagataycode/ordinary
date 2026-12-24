@@ -13,6 +13,11 @@ const SOUNDS := {
 	"hamid":[125,13,0.2,0.28], "priya":[78,6,0.18,0.16], "callum":[810,23,0.4,0.17],
 	"sofia":[1397,9,0.02,0.16], "trolley":[222,14,0.47,0.08]
 }
+# The bag and the shops, in the same terms, and how loud.
+const EFFECTS := {
+	"coins":[2349,18,0.12,0.07,-20], "thump":[70,16,0.45,0.0,-14], "dial":[425,3,0.01,0.4,-24],
+	"crunch":[240,26,0.85,0.16,-22], "purr":[31,1.6,0.35,0.0,-16], "warm":[587,3,0.005,0.16,-18],
+}
 const CHORD := [146.83,220.0,293.66,329.63,369.99,440.0,493.88,587.33]
 const PHRASE := [0,2,4,1,6,5,3,1,0,4,7,5,2,1,3,2]
 var _silent := DisplayServer.get_name() == "headless"
@@ -20,6 +25,7 @@ var _notes: Array[AudioStreamPlayer] = []
 var _beds: Array[AudioStreamPlayer] = []
 var _bell: AudioStreamPlayer
 var _feet: AudioStreamPlayer
+var _effects := {}
 var _step := 0.0
 var _beat := 0
 var _until_beat := 0.0
@@ -96,6 +102,9 @@ func setup(hero: Player) -> void:
 		p.play()
 		_beds.append(p)
 	_feet = _player(_strike(72,38,0.64),-27)
+	for name: String in EFFECTS:
+		var e: Array = EFFECTS[name]
+		_effects[name] = _player(_strike(e[0],e[1],e[2],e[3]),e[4])
 	_bell = _player(_strike(523.25,2.7,0.025,0.62),-22)
 	Clock.hour_struck.connect(func(_h: int): _bell.play())
 
@@ -139,3 +148,9 @@ func arrival(index: int) -> void:
 	if not _silent:
 		_notes[PHRASE[index%PHRASE.size()]].play()
 		_notes[0].play()
+
+
+## A small sound of the hero's own: coins, a thump, the cat.
+func effect(name: String) -> void:
+	if _effects.has(name):
+		_effects[name].play()

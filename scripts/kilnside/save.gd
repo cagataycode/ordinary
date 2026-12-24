@@ -15,7 +15,7 @@ func read() -> ConfigFile:
 	return file
 
 
-func write(position: Vector3, spots: Dictionary) -> Error:
+func write(position: Vector3, spots: Dictionary, town := {}) -> Error:
 	var file := ConfigFile.new()
 	file.set_value("day","version",VERSION)
 	file.set_value("day","day",Clock.day)
@@ -23,6 +23,7 @@ func write(position: Vector3, spots: Dictionary) -> Error:
 	file.set_value("day","position",position)
 	file.set_value("day","started",Stories.situations_started)
 	file.set_value("day","traits",Stories.traits.snapshot())
+	file.set_value("town","carried",town)
 	for id in spots:
 		file.set_value("cast",id,Stories.book.state_of(id).snapshot())
 		file.set_value("seen",id,spots[id].contribution_seen)
@@ -30,6 +31,11 @@ func write(position: Vector3, spots: Dictionary) -> Error:
 	if err != OK:
 		return err
 	return DirAccess.rename_absolute(path+".tmp",path)
+
+
+## The bag, the money, the gifts and the cat. Empty in a save from before them.
+func town(file: ConfigFile) -> Dictionary:
+	return file.get_value("town","carried",{})
 
 
 func restore(file: ConfigFile, spots: Dictionary) -> Vector3:

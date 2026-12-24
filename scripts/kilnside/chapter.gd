@@ -16,6 +16,7 @@ var staging := preload("res://scripts/kilnside/stage.gd").new()
 var guide := Guide.new()
 var neighbours := preload("res://scripts/kilnside/neighbours.gd").new()
 var audio := preload("res://scripts/kilnside/soundscape.gd").new()
+var amenities := preload("res://scripts/kilnside/amenities.gd").new()
 var save := Save.new()
 var _saved: ConfigFile
 var _skip := false
@@ -66,6 +67,8 @@ func _ready() -> void:
 	neighbours.setup(town.art,$TalkUI)
 	add_child(guide)
 	guide.buildings = town.buildings
+	town.add_child(amenities)
+	amenities.setup(self)
 	guide.start.connect(_start)
 	guide.menu.connect(_map)
 	guide.visit.connect(visit)
@@ -78,6 +81,7 @@ func _ready() -> void:
 	guide.replay.connect(_festival)
 	guide.quit.connect(_quit)
 	Clock.day_started.connect(_morning)
+	routine.returned_from_work.connect(amenities.pay_day)
 	routine.returned_from_work.connect(checkpoint)
 	for spot: SituationSpot in town.spots.values():
 		spot.completed.connect(_after_encounter)
@@ -127,6 +131,7 @@ func _start(resume: bool) -> void:
 	camera_rig.set_zoom(1)
 	if resume and _saved:
 		_place_hero(save.restore(_saved,town.spots))
+		amenities.restore(save.town(_saved))
 		town.refresh(Clock.day)
 		staging.reset(Clock.day)
 		$ColorSpread.repaint()
@@ -180,6 +185,9 @@ func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if not key or not key.pressed or key.echo:
 		return
+	if mode == Mode.FREE and not routine.is_busy() and not $TalkUI.is_showing() and _bag_key(key.keycode):
+		get_viewport().set_input_as_handled()
+		return
 	if key.keycode in [KEY_ENTER,KEY_KP_ENTER] and mode == Mode.TITLE:
 		_start(_saved != null)
 	elif key.keycode in [KEY_ENTER,KEY_KP_ENTER,KEY_ESCAPE] and mode in [Mode.INTRO,Mode.FESTIVAL]:
@@ -198,9 +206,18 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+func _bag_key(code: Key) -> bool:
+	return amenities.view.key(code)
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if mode == Mode.FREE and not routine.is_busy():
-		super._unhandled_input(event)
+	if mode != Mode.FREE or routine.is_busy():
+		return
+	if amenities.view.is_open():
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			amenities.view.close()
+		return
+	super._unhandled_input(event)
 
 
 func _physics_process(_delta: float) -> void:
@@ -222,6 +239,7 @@ func _process(delta: float) -> void:
 	town.cut_away(player.global_position,camera_rig.camera,camera_rig.companion)
 	audio.update(delta,player,mode in [Mode.FESTIVAL,Mode.END])
 	neighbours.update(delta,player.position,mode == Mode.FREE)
+	amenities.update(mode == Mode.FREE)
 	if _procession:
 		_march(delta)
 	_light()
@@ -347,7 +365,7 @@ func _after_encounter() -> void:
 
 
 func checkpoint() -> bool:
-	if save.write(player.position,town.spots) != OK:
+	if save.write(player.position,town.spots,amenities.snapshot()) != OK:
 		guide.flash("Couldn't write the save file.")
 		return false
 	return true
