@@ -133,3 +133,9 @@ func update(delta: float, hero: Player, festival: bool) -> void:
 		if s.is_done() and part==_beat:
 			_notes[PHRASE[part]].play()
 		part += 1
+
+
+func arrival(index: int) -> void:
+	if not _silent:
+		_notes[PHRASE[index%PHRASE.size()]].play()
+		_notes[0].play()

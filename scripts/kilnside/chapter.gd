@@ -21,6 +21,8 @@ var _skip := false
 var _actors: Array[GeometryInstance3D] = []
 var _light_hour := -1
 var _cast: Array[CharacterModel] = []
+var _procession: Curve3D
+var _joined := 0
 
 
 func _enter_tree() -> void:
@@ -216,6 +218,8 @@ func _process(delta: float) -> void:
 	town.cut_away(player.global_position,camera_rig.camera,camera_rig.companion)
 	audio.update(delta,player,mode in [Mode.FESTIVAL,Mode.END])
 	neighbours.update(delta,player.position,mode == Mode.FREE)
+	if _procession:
+		_march(delta)
 	_light()
 	weather.follow(player.position,town.rooms.laundrette.hero_inside or town.rooms.bakery.hero_inside,town.art.festival.visible)
 	if mode != Mode.FREE:
@@ -365,7 +369,7 @@ func _walk(point: Vector3) -> void:
 	if _skip:
 		return
 	player.move_to(point,true)
-	var timeout := 12.0
+	var timeout := 25.0
 	while player.is_moving() and not _skip and timeout > 0:
 		await get_tree().process_frame
 		timeout -= get_process_delta_time()
@@ -429,28 +433,80 @@ func _festival() -> void:
 		actor.show()
 		actor.idle()
 		if not actor.has_node("Lantern"):
-			var lantern := art.box(actor,Vector3(0.38,1.0,0.23),Vector3(0.24,0.38,0.24),"ember")
-			lantern.name = "Lantern"
+			art.lantern(actor,i)
+		actor.get_node("Lantern").position = Vector3(0.39,0.93,0.21)
 	_place_hero(route.get_point_position(0))
 	guide.scene_card("Embankment Walk    /    Kiln Square")
-	var along := 0.0
-	while not _skip and along < length:
-		along = minf(along+4,length)
-		await _walk(route.sample_baked(along))
-		_color_hero(floorf(along/length*_cast.size()+0.5)/_cast.size())
+	var speed := player.move_speed
+	player.move_speed = 2.0
+	_procession = route
+	_joined = 0
+	for i in range(1,route.point_count):
+		await _walk(route.get_point_position(i))
+	_procession = null
+	player.move_speed = speed
 	_place_hero(route.get_point_position(route.point_count-1))
 	_color_hero(1)
 	player.face(Vector3(10,0,28))
 	camera_rig.set_zoom(0)
-	for i in mini(_cast.size(),6):
-		var a := PI*i/maxf(1,mini(_cast.size(),6)-1)
-		var actor := _cast[i]
-		actor.position = player.position+Vector3(2.6*cos(a),0,-2*sin(a)-0.25)
-		actor.look_at(player.position,Vector3.UP,true)
 	guide.clear()
-	await _pause(2)
+	for i in _cast.size():
+		var count := mini(_cast.size(),7)
+		var a := PI*(i%7)/maxf(1,mini(count,_cast.size()-7*floori(i/7.0))-1)
+		var radius := 2.95 if i < 7 else 4.1
+		var actor := _cast[i]
+		var at := player.position+Vector3(radius*cos(a),0,-1.62*sin(a)-0.58-(1.14 if i>=7 else 0.0))
+		if _skip:
+			actor.position = at
+		else:
+			if actor.position.distance_to(at)>0.1:
+				actor.look_at(at,Vector3.UP,true)
+			actor.move(1.4)
+			var t := actor.create_tween()
+			t.tween_property(actor,"position",at,1.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			t.tween_callback(func():
+				actor.idle()
+				actor.look_at(player.position,Vector3.UP,true))
+	await _pause(2.0)
+	for actor in _cast:
+		actor.idle()
+		actor.look_at(player.position,Vector3.UP,true)
+		var lantern: Node3D = actor.get_node("Lantern")
+		if not _skip:
+			var rise := lantern.create_tween()
+			rise.tween_interval(randf_range(0.0,0.45))
+			rise.tween_property(lantern,"position:y",2.3,1.15).set_trans(Tween.TRANS_SINE)
+	await _pause(2.2)
 	_transition(Mode.END)
 	guide.finish()
+
+
+func _march(delta: float) -> void:
+	var length := _procession.get_baked_length()
+	var front := _procession.get_closest_offset(player.position)
+	var count := _cast.size()
+	for i in count:
+		var start := length*(i+0.5)/count
+		if front < start:
+			break
+		var actor := _cast[i]
+		if i >= _joined:
+			_joined = i+1
+			_color_hero(float(_joined)/count)
+			audio.arrival(i)
+		var back := (_joined-i-1)
+		var at := maxf(start,front-1.6-1.45*floorf(back/2.0))
+		var p := _procession.sample_baked(at)
+		var next := _procession.sample_baked(at+0.1)
+		var offset := (next-p).normalized().cross(Vector3.UP)
+		var goal := p+offset*(0.78 if i%2 else -0.78)
+		var move := goal-actor.position
+		if move.length() > 0.06:
+			actor.rotation.y = lerp_angle(actor.rotation.y,atan2(move.x,move.z),1-exp(-delta*6))
+			actor.position = actor.position.move_toward(goal,delta*3.1)
+			actor.move(minf(2.8,move.length()/delta))
+		else:
+			actor.idle()
 
 
 func _exit_tree() -> void:

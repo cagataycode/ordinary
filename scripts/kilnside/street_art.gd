@@ -337,3 +337,19 @@ func reflect(s: StoryState) -> void:
 			trolley.position = piece.position + Vector3.LEFT
 			fitting(trolley,RoomKit.Kind.PLANT,Vector3(0,0.6,0))
 	_glow(piece,Vector3(0,2.7,0))
+
+
+func lantern(actor: CharacterModel, i: int) -> void:
+	var light := Node3D.new()
+	light.name = "Lantern"
+	actor.add_child(light)
+	box(light,Vector3.ZERO,Vector3(0.26,0.32,0.26),LIGHTS[i%4])
+	for side in [-1,1]:
+		box(light,Vector3.UP*0.18*side,Vector3(0.29,0.042,0.29),"wood")
+		box(light,Vector3(0.095*side,0.26,0),Vector3(0.021,0.18,0.022),"wood")
+	box(light,Vector3.UP*0.35,Vector3(0.21,0.02,0.02),"wood")
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Palette.color(LIGHTS[i%4])
+	lamp.light_energy = 0.9
+	lamp.omni_range = 2.8
+	light.add_child(lamp)
