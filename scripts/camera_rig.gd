@@ -10,10 +10,10 @@ extends Node3D
 @export var rotate_step_degrees := 45.0
 @export var rotate_duration := 0.25
 ## Orthographic heights (world units visible top to bottom), smallest = closest.
-## 7.5 puts a 1.6-unit character at about 70 render pixels tall at 640x360;
-## the wider levels are for travel.
+## 7.5 is for the title and close work. 10, the everyday view, puts a 1.6-unit
+## character at about 115 render pixels, a seventh of the screen. 14 is for travel.
 @export var zoom_levels: Array[float] = [7.5, 10.0, 14.0]
-@export var zoom_index := 0
+@export var zoom_index := 1
 @export var follow_sharpness := 8.0
 ## Only affects clipping for an orthographic camera.
 @export var distance := 50.0

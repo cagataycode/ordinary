@@ -124,6 +124,7 @@ func _start(resume: bool) -> void:
 	camera_rig.framing = Vector3.UP*0.65
 	if resume and _saved:
 		_place_hero(save.restore(_saved,town.spots))
+	camera_rig.set_zoom(1)
 		town.refresh(Clock.day)
 		staging.reset(Clock.day)
 		$ColorSpread.repaint()
