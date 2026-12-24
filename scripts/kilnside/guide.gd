@@ -181,7 +181,7 @@ func finish() -> void:
 	_panel(0,266,640,94,INK)
 	_panel(27,267,57,3,HONEY)
 	_text(page,"O R D I N A R Y      /      K I L N S I D E",Vector2(27,281),10,MINT)
-	_text(page,"I missed the 8:20.",Vector2(26,299),21,PAPER)
+	_text(page,"The long way home." if Clock.is_weekend() else "I missed the 8:20.",Vector2(26,299),21,PAPER)
 	_button(page,"Watch again",394,302,104,replay.emit,true)
 	_button(page,"Title screen",507,302,106,func(): get_tree().reload_current_scene())
 
