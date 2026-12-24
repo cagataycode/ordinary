@@ -10,7 +10,7 @@ and a knee bends without a seam. Pockets, scarves and eyes are cut from the
 surface under them, a few millimetres out, so they can't sink in. The solids
 are turned into meshes, thinned, and weighted to the bones.
 
-The rig, palette and body types come from make_character.py: same bone names,
+The rig, palette and body types come from body_rig.py: same bone names,
 so the shared clips and the import settings fit. The arms rest 45 degrees out
 instead of hanging, so the shoulders keep their shape when the clips lower them.
 """
@@ -25,11 +25,11 @@ import openvdb
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import make_character as rigging  # noqa: E402
+import body_rig as rigging  # noqa: E402
 
 ## Who wears what. The residents match their portraits (scripts/ui/portrait.gd,
 ## CAST): skin, hair, cut, coat and detail. tests/test_bodies.gd checks it.
-##   body, build  the figure (make_character.py's BODIES and BUILDS)
+##   body, build  the figure (body_rig.py's BODIES and BUILDS)
 ##   soft         narrower shoulders and jaw, a waist and a bust
 ##   cut          part, crop, bald, bun, bob, long, curls, tuft
 ##   face         beard, moustache, glasses, freckles, hoops, stud

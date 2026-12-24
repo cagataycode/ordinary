@@ -15,7 +15,7 @@ extends SceneTree
 ## arms-down rig, the library's T-pose) can then share one set of clips.
 ##
 ## naming: "ue" (Unreal mannequin names, used by Quaternius's universal rig) or
-## "rig" (our own, from tools/art/make_character.py).
+## "rig" (our own, from tools/art/body_rig.py).
 ## skeleton node path: where the Skeleton3D sits in the imported scene
 ## (default Armature/Skeleton3D).
 
@@ -136,7 +136,7 @@ func _table(naming: String) -> Dictionary:
 	return t
 
 
-## Our scripted rig (tools/art/make_character.py). No fingers.
+## Our scripted rig (tools/art/body_rig.py). No fingers.
 func _rig_table() -> Dictionary:
 	var t := {
 		"Root": "root", "Hips": "hips", "Spine": "spine", "Chest": "chest",
