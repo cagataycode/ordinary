@@ -229,15 +229,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	super._unhandled_input(event)
 
 
-# A resident first, then something to use.
+# A resident first, then someone passing, then something to use.
 func _click(at: Vector2, double: bool) -> void:
 	amenities.forget()
 	if _screen_distance(player, at) >= PICK_RADIUS and not _pick_person(at):
-		var thing: Usable = amenities.pick(at)
-		if thing:
+		var who: Node3D = amenities.pick_body(at)
+		var thing: Usable = null if who else amenities.pick(at)
+		if who or thing:
 			Clock.waiting = false
 			click_marker.hide()
-			amenities.approach(thing, double)
+			if who:
+				player.walk_to(who, 1.0, double)
+			else:
+				amenities.approach(thing, double)
 			return
 	super._click(at, double)
 

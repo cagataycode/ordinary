@@ -41,6 +41,7 @@ const NEWS := {
 var bag := Bag.new()
 var view := View.new()
 var bus := preload("res://scripts/kilnside/bus.gd").new()
+var crowd := preload("res://scripts/kilnside/crowd.gd").new()
 var things: Array[Usable] = []
 var _keepers: Array[Dictionary] = []
 var _game: Node
@@ -68,6 +69,10 @@ func setup(game: Node) -> void:
 	_rooms()
 	add_child(bus)
 	bus.setup([_hero])
+	add_child(crowd)
+	crowd.setup(game.town, _hero)
+	bus.watch = crowd.bodies()
+	bus.watch.append(_hero)
 	view.setup(bag, game.guide)
 	game.guide.toolbar.add_child(view)
 	view.buy.connect(_buy)
@@ -78,6 +83,7 @@ func setup(game: Node) -> void:
 		_shop = &""
 		Clock.release(&"shop"))
 	_hero.destination_reached.connect(_arrived)
+	_hero.reached_person.connect(_reached)
 
 
 # --- what stands on the street --------------------------------------------------------
@@ -224,6 +230,7 @@ func update(delta: float, playing: bool) -> void:
 		if k.has("goods"):
 			k.goods.visible = here
 	bus.update(delta, playing and Clock.is_running())
+	crowd.update(delta, playing)
 	for t in things:
 		if t.has_meta(&"when"):
 			t.visible = t.get_meta(&"when").call()
@@ -275,6 +282,20 @@ func pick(at: Vector2) -> Usable:
 	return best
 
 
+## The passer-by under a point on the screen.
+func pick_body(at: Vector2) -> Node3D:
+	var cam: Camera3D = _game.camera_rig.camera
+	var pixels := get_viewport().get_visible_rect().size.y / cam.size
+	for who: Node3D in crowd.bodies():
+		if not who.is_visible_in_tree():
+			continue
+		var line := Geometry2D.get_closest_point_to_segment(at, cam.unproject_position(who.global_position),
+				cam.unproject_position(who.global_position + Vector3.UP * 1.7))
+		if at.distance_to(line) < maxf(16, 0.35 * pixels):
+			return who
+	return null
+
+
 func approach(thing: Usable, hurry := false) -> void:
 	_goal = thing
 	if thing.distance(_hero.global_position) < thing.reach:
@@ -294,6 +315,11 @@ func _arrived() -> void:
 	_goal = null
 	if thing and thing.distance(_hero.global_position) < thing.reach + 0.5:
 		use(thing)
+
+
+func _reached(who: Node3D) -> void:
+	if crowd.has(who):
+		say(who, crowd.greet(who))
 
 
 func use(thing: Usable) -> void:
