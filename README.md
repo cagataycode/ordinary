@@ -35,6 +35,8 @@ project folder with Godot 4.6.3 installed. Press Enter to start, continue, or sk
 - **Press and hold on yourself** to wait while time passes.
 - **Hold Tab** (or the right mouse button) to see who's around to talk to.
 - **Space** stops. **Q** and **E** turn the camera. The **mouse wheel** zooms.
+- The game opens full screen. **F** switches to a window and back. To leave,
+  press **M**, then **Save and quit**.
 - In a conversation, click the speech bubble or press **Enter** to go on,
   and pick what to do with a click or the number keys. To leave, just walk
   away.

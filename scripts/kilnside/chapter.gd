@@ -76,6 +76,7 @@ func _ready() -> void:
 	guide.replay.connect(_festival)
 	Clock.day_started.connect(_morning)
 	routine.returned_from_work.connect(checkpoint)
+	guide.quit.connect(_quit)
 	for spot: SituationSpot in town.spots.values():
 		spot.completed.connect(_after_encounter)
 	for mesh in player.character.find_children("*","GeometryInstance3D",true,false):
@@ -350,6 +351,12 @@ func checkpoint() -> bool:
 		guide.flash("Couldn't write the save file.")
 		return false
 	return true
+
+
+func _quit() -> void:
+	# The title and the ending have nothing new to save.
+	if mode != Mode.MAP or checkpoint():
+		get_tree().quit()
 
 
 func _morning(_day: int) -> void:

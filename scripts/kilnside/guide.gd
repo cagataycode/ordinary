@@ -21,6 +21,7 @@ signal train
 signal home
 signal skip
 signal replay
+signal quit
 
 var toolbar := Control.new()
 var page := Control.new()
@@ -35,8 +36,8 @@ var buildings: Array[Building] = []
 
 func _ready() -> void:
 	layer = 24
-	for root: Control in [toolbar,page]:
 	PixelScreen.fit(self)
+	for root: Control in [toolbar,page]:
 		root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		root.size = PixelScreen.UI_SIZE
 		add_child(root)
@@ -155,6 +156,8 @@ func title(saved: ConfigFile, ready: bool) -> void:
 	else:
 		_button(page,"Walk down Kiln Road    ↵",35,236,208,func(): start.emit(false),true,32)
 	_text(page,"P O T T E R Y   R O W      /      K I L N S I D E   H A L T",Vector2(36,322),9,MUTED)
+	_button(page,"F   Full screen",457,326,97,Display.toggle_full_screen)
+	_button(page,"Quit",563,326,65,quit.emit)
 
 
 func confirm_new(saved: ConfigFile) -> void:
@@ -207,6 +210,7 @@ func _header(title_text: String) -> void:
 	_panel(0,0,640,360,INK)
 	_text(page,title_text,Vector2(16,6),17,PAPER)
 	_text(page,Clock.describe(),Vector2(171,10),12,HONEY)
+	_button(page,"Save and quit",326,7,92,quit.emit)
 	if reading:
 		_button(page,"M   Street map",424,7,108,func(): show_map(get_parent().player.position))
 	else:
