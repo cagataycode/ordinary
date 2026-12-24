@@ -26,12 +26,10 @@ const PLACES := {
 	"boat": Vector2(-54, 60), "canal": Vector2(-64, 45), "care_home": Vector2(21, 54),
 }
 
-const LOOKS := {
-	"edna": "older", "dev": "thin", "kez": "short", "leon": "teen", "ball": "child",
-	"fiona": "heavy", "gary": "broad", "nadia": "short", "train": "thin",
-	"iris": "tall", "pete": "older_heavy", "ruth": "older", "malcolm": "thin", "book": "short",
-	"priya": "short", "hamid": "tall", "callum": "broad", "sofia": "heavy", "trolley": "teen",
-}
+const RESIDENTS := [
+	"edna", "dev", "kez", "leon", "ball", "fiona", "gary", "nadia", "train", "iris",
+	"pete", "ruth", "malcolm", "book", "priya", "hamid", "callum", "sofia", "trolley",
+]
 
 # Centre, length and width. A vertical street swaps the last two values.
 const ROADS := [

@@ -144,8 +144,8 @@ func _bake_shop() -> void:
 
 func _cast() -> void:
 	spots["winston"] = _level.get_node("WinstonSpot")
-	for id in Plan.LOOKS:
-		var actor := load("res://scenes/characters/%s.tscn" % Plan.LOOKS[id]).instantiate() as CharacterModel
+	for id: String in Plan.RESIDENTS:
+		var actor := load("res://scenes/characters/%s.tscn" % id).instantiate() as CharacterModel
 		actor.name = id.capitalize()
 		actor.story_id = id
 		add_child(actor)
@@ -161,13 +161,6 @@ func _cast() -> void:
 		add_child(spot)
 		spots[id] = spot
 	for spot: SituationSpot in spots.values():
-		# Recolour the coat on this instance, never the shared imported body.
-		var outfit: Array = preload("res://scripts/ui/portrait.gd").CAST[spot.story_id]
-		for part: MeshInstance3D in spot.resident.find_children("*","MeshInstance3D",true,false):
-			if part.mesh and part.mesh.get_surface_count() > 0:
-				var base := part.get_active_material(0)
-				if base and base.resource_name.begins_with("cloth-"):
-					part.set_surface_override_material(0,KitMaterials.get_material(outfit[2],true))
 		var cue := spot.get_node("Cue") as CuePlayer
 		cue.hear_radius = 9
 		cue.listen_radius = 13
