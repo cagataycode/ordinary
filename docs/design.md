@@ -50,8 +50,8 @@ What they imply:
 
 ## Visual target
 
-- Low-poly 3D rendered at **640×360** for a pixel-art look, with an orthographic camera rotating in fixed steps.
-- **Pixel density reference:** _CHANGE: A Homeless Survival Experience_. Characters about **70 art pixels tall**, roughly a fifth of the screen height, so posture, gestures and faces read clearly.
+- Low-poly 3D rendered at **1280×720** for a pixel-art look (changed 2026-12-24, from 640×360), with an orthographic camera rotating in fixed steps. On a 2560×1440 monitor every pixel is exactly doubled. The interface keeps its own 640×360 grid, scaled up by two.
+- **Pixel density reference:** _Project Zomboid_. Characters about **115 render pixels tall**, roughly a seventh of the screen height, with the camera moving in close for conversations so gestures and faces read clearly.
 - Camera, for a 1.6-unit-tall character:
   - Default orthographic size **7.5** (about 13 m of street visible across), with wider levels of 10 and 14 for travel.
   - Pitch **−25°** (anywhere from −20° to −25° works), so building fronts and faces carry the detail rather than roofs and ground.

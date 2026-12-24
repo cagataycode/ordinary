@@ -60,11 +60,12 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	layer = 10
+	PixelScreen.fit(self)
 	var theme := Theme.new()
 	theme.default_font_size = FONT_SIZE
 	var root := Control.new()
 	_root = root
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.size = PixelScreen.UI_SIZE
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = theme
 	add_child(root)
@@ -316,7 +317,7 @@ func _place() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if not cam:
 		return
-	var screen := get_viewport().get_visible_rect().size
+	var screen := PixelScreen.UI_SIZE
 	if _bubble.visible and is_instance_valid(_bubble_anchor):
 		_over_head(_bubble, _bubble_anchor, cam, screen)
 	if _direction.visible and is_instance_valid(_direction_anchor):
@@ -328,13 +329,13 @@ func _place() -> void:
 				and not is_showing()
 		if b.visible:
 			# Off screen, it holds on to the edge and points toward them.
-			var head := cam.unproject_position(anchor.global_position + Vector3.UP * HEAD)
+			var head := PixelScreen.from_world(cam, anchor.global_position + Vector3.UP * HEAD)
 			(b.get_child(0) as Label).text = Captions.edge_text(b.get_meta(&"text"), head, screen)
 			_over_head(b, anchor, cam, screen)
 	if is_instance_valid(_choice_anchor):
-		var at := cam.unproject_position(_choice_anchor.global_position + Vector3.UP * 1.2)
+		var at := PixelScreen.from_world(cam, _choice_anchor.global_position + Vector3.UP * 1.2)
 		var left := is_instance_valid(other) and \
-				cam.unproject_position(other.global_position + Vector3.UP * 1.2).x > at.x
+				PixelScreen.from_world(cam, other.global_position + Vector3.UP * 1.2).x > at.x
 		# Keep the faces clear even when the camera rotates into the two-shot.
 		if _voice.visible:
 			var vs := _voice.get_combined_minimum_size()
@@ -349,7 +350,7 @@ func _place() -> void:
 
 # Puts a control over a person's head, kept on screen.
 func _over_head(c: Control, anchor: Node3D, cam: Camera3D, screen: Vector2) -> void:
-	var head := cam.unproject_position(anchor.global_position + Vector3.UP * HEAD)
+	var head := PixelScreen.from_world(cam, anchor.global_position + Vector3.UP * HEAD)
 	var size := c.get_combined_minimum_size()
 	c.size = size
 	var p := head - Vector2(size.x / 2.0, size.y + 4.0)

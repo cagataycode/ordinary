@@ -96,7 +96,7 @@ What to build:
   tools/
   tests/
   ```
-- [x] Screenshot tool, `tools/capture.gd`. It runs the game, saves 640×360 PNGs at every zoom level and two rotations, at a list of amounts of color everywhere, or with patches of color ("x,z,radius"):
+- [x] Screenshot tool, `tools/capture.gd`. It runs the game, saves 1280×720 PNGs at every zoom level and two rotations, at a list of amounts of color everywhere, or with patches of color ("x,z,radius"):
   ```
   godot --path . -s res://tools/capture.gd -- --out <folder> [--color 0,0.5,1] [--spread "1.5,1.5,6;10.5,1.5,20"]
   ```

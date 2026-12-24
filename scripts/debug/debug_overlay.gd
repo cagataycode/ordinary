@@ -22,6 +22,7 @@ var _last_spot := Vector3.INF
 
 func _ready() -> void:
 	layer = 100
+	PixelScreen.fit(self)
 	visible = false
 	_build_ui()
 

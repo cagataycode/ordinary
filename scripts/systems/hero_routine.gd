@@ -209,7 +209,7 @@ func _process(delta: float) -> void:
 		if _glance_left <= 0.0 or not cam:
 			_watch.visible = false
 		else:
-			var head := cam.unproject_position(player.global_position + Vector3.UP * 2.0)
+			var head := PixelScreen.from_world(cam, player.global_position + Vector3.UP * 2.0)
 			_watch.position = (head - _watch.get_combined_minimum_size() / 2.0 - Vector2(0, 6)).round()
 
 
@@ -230,11 +230,12 @@ func _fade_from() -> void:
 
 
 func _build_ui() -> void:
+	PixelScreen.fit(self)
 	var theme := Theme.new()
 	theme.default_font_size = 9
 	_card = ColorRect.new()
 	_card.color = Color(0.04, 0.035, 0.06)
-	_card.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_card.size = PixelScreen.UI_SIZE
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP
 	_card.theme = theme
 	_card.gui_input.connect(func(e: InputEvent) -> void:
@@ -263,6 +264,6 @@ func _build_ui() -> void:
 
 func _input(event: InputEvent) -> void:
 	if _card.visible and event is InputEventKey and event.pressed and not event.echo \
-			and event.keycode != KEY_F1:
+			and event.keycode not in [KEY_F1, KEY_F]:
 		_skip = true
 		get_viewport().set_input_as_handled()

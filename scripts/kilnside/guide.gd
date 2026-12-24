@@ -36,8 +36,9 @@ var buildings: Array[Building] = []
 func _ready() -> void:
 	layer = 24
 	for root: Control in [toolbar,page]:
+	PixelScreen.fit(self)
 		root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		root.size = Vector2(640,360)
+		root.size = PixelScreen.UI_SIZE
 		add_child(root)
 	location = _text(toolbar,"",Vector2(12,330),11,PAPER)
 	message = _text(toolbar,"",Vector2(12,307),11,HONEY)

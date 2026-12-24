@@ -173,7 +173,7 @@ func _idle() -> void:
 
 
 func _click(button: Button) -> void:
-	_tap(button.get_global_rect().get_center())
+	_tap(button.get_global_transform_with_canvas()*(button.size*0.5))
 
 
 func _tap(at: Vector2) -> void:

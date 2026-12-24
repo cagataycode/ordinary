@@ -64,7 +64,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var p := cam.unproject_position(_current.global_position)
 		var q := cam.unproject_position(_current.global_position+Vector3.UP*0.8)
 		var nearest := Geometry2D.get_closest_point_to_segment(event.position,p,q)
-		if nearest.distance_to(event.position) <= 23:
+		if nearest.distance_to(event.position) <= 46:
 			ui._choice = ui._choices.get_child_count()-1
 			get_viewport().set_input_as_handled()
 

@@ -20,13 +20,13 @@ config/features=PackedStringArray("4.6", "Forward Plus")
 Clock="*res://scripts/systems/clock.gd"
 Stories="*res://scripts/systems/stories.gd"
 DebugOverlay="*res://scripts/debug/debug_overlay.gd"
+Display="*res://scripts/systems/display.gd"
 
 [display]
 
-window/size/viewport_width=640
-window/size/viewport_height=360
-window/size/window_width_override=1280
-window/size/window_height_override=720
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/mode=3
 window/stretch/mode="viewport"
 window/stretch/scale_mode="integer"
 

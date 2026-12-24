@@ -12,13 +12,13 @@ extends Node3D
 
 const WORLD_LAYER := 1
 ## How close, in render pixels, a click must land to the hero, a seat or the door.
-const PICK_RADIUS := 14.0
+const PICK_RADIUS := 28.0
 ## A person is clicked anywhere on their body: within this many meters of the
 ## line from their feet to the top of their head, and never less than
 ## PERSON_MIN_PIXELS, so they stay easy to hit when zoomed out.
 const PERSON_HEIGHT := 1.7
 const PERSON_HALF_WIDTH := 0.35
-const PERSON_MIN_PIXELS := 8.0
+const PERSON_MIN_PIXELS := 16.0
 ## Held this long on the hero, a press becomes waiting.
 const WAIT_HOLD := 0.35
 ## Meters from the hero the highlight key reaches.

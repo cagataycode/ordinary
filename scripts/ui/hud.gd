@@ -14,6 +14,7 @@ var _plan: Label
 
 func _ready() -> void:
 	layer = 5
+	PixelScreen.fit(self)
 	var theme := Theme.new()
 	theme.default_font_size = FONT_SIZE
 	var panel := PanelContainer.new()
