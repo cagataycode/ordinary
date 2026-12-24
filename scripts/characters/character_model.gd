@@ -48,6 +48,10 @@ extends Node3D
 
 ## Clips that stand in place, so the feet come in under the hips.
 const STANDING := ["Interact", "Yes", "Consume", "PickUp_Table"]
+## Parts of a library clip that loop: name, clip, from and to in seconds. The
+## library's kneeling repair stands up again at its end.
+const SECTIONS := [[&"Fixing", &"Fixing_Kneeling", 1.0, 4.0]]
+
 ## Merged clip libraries by source list, shared by every character that uses them.
 static var _libraries := {}
 
@@ -156,7 +160,8 @@ func move(speed: float) -> void:
 
 func _play(clip: String, rate: float) -> void:
 	if _player.current_animation != clip:
-		_player.play(clip, blend)
+		# Getting up off a knee takes longer than any other change.
+		_player.play(clip, 0.5 if &"Fixing" in [StringName(clip), StringName(_player.current_animation)] else blend)
 	_player.speed_scale = rate
 
 
@@ -201,6 +206,32 @@ static func _shared_clips(sources: Array[PackedScene]) -> AnimationLibrary:
 				if not merged.has_animation(clip):
 					merged.add_animation(clip, library.get_animation(clip))
 			scene.free()
+		for part: Array in SECTIONS:
+			if merged.has_animation(part[1]):
+				merged.add_animation(part[0], _section(merged.get_animation(part[1]), part[2], part[3]))
 		_libraries[key] = merged
 	return _libraries[key]
 
+
+# Part of a clip, played there and back so it loops without a jump.
+static func _section(clip: Animation, from: float, to: float) -> Animation:
+	var part := Animation.new()
+	part.length = to - from
+	part.loop_mode = Animation.LOOP_PINGPONG
+	var frames := ceili(part.length * 15.0)
+	for t in clip.get_track_count():
+		var kind := clip.track_get_type(t)
+		if kind not in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
+			continue
+		var track := part.add_track(kind)
+		part.track_set_path(track, clip.track_get_path(t))
+		for i in frames + 1:
+			var at := part.length * i / frames
+			match kind:
+				Animation.TYPE_POSITION_3D:
+					part.position_track_insert_key(track, at, clip.position_track_interpolate(t, from + at))
+				Animation.TYPE_ROTATION_3D:
+					part.rotation_track_insert_key(track, at, clip.rotation_track_interpolate(t, from + at))
+				Animation.TYPE_SCALE_3D:
+					part.scale_track_insert_key(track, at, clip.scale_track_interpolate(t, from + at))
+	return part

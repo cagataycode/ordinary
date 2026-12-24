@@ -24,7 +24,7 @@ const BEHAVIOR_CLIPS := {
 	&"leaning_on_rail": &"Idle_Rail",
 	&"arms_folded": &"Idle_FoldArms",
 	&"sitting": &"Sitting_Idle",
-	&"fixing": &"Fixing_Kneeling",
+	&"fixing": &"Fixing",
 }
 
 ## The line, the sound and its caption reach this far from the resident.
